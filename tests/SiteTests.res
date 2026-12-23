@@ -50,7 +50,20 @@ describe("static Xote output", () => {
         )->toBe(true)
         expect(all->Array.some(node => tag(node, "header")))->toBe(true)
         expect(all->Array.some(node => tag(node, "footer")))->toBe(true)
-        expect(all->Array.filter(node => tag(node, "script")))->toHaveLength(0)
+        let scripts = all->Array.filter(node => tag(node, "script"))
+        expect(scripts)->toHaveLength(1)
+        let rules = scripts[0]->Option.getOrThrow
+        expect(attribute(rules, "type"))->toBe(Some("speculationrules"))
+        expect(attribute(rules, "src"))->toBe(None)
+        let prefetch =
+          text(rules)
+          ->JSON.parseOrThrow
+          ->jsonField("prefetch")
+          ->Option.flatMap(JSON.Decode.array)
+          ->Option.getOrThrow
+        expect(prefetch[0]->Option.flatMap(rule => jsonString(rule, "eagerness")))->toBe(
+          Some("moderate"),
+        )
         expect(
           all->Array.filter(
             node => tag(node, "link") && attribute(node, "rel") == Some("canonical"),
@@ -188,6 +201,6 @@ describe("static Xote output", () => {
       ->nodes
     expect(findTag(all, "title")->text)->toBe("A & B <title>")
     expect(findTag(all, "article")->text)->toBe("Escaped <script> & text")
-    expect(all->Array.some(node => tag(node, "script")))->toBe(false)
+    expect(nodes(findTag(all, "article"))->Array.some(node => tag(node, "script")))->toBe(false)
   })
 })
