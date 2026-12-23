@@ -37,10 +37,13 @@ module Styles = {
       webkit-overflow-scrolling: touch;
       font-size: 16;
       border-radius: 8;
-      @media (min-width: 860px) {
-        width: min(1100px, calc(100vw - 40px));
-        margin-left: 50%;
-        transform: translateX(-50%);
+    }
+    @media (min-width: 860px) {
+      & > pre {
+        width: max-content;
+        min-width: 100%;
+        /* From the prose left edge to the viewport right gutter. */
+        max-width: min(1100px, calc(50vw + 50% - 20px));
       }
     }
     code {
