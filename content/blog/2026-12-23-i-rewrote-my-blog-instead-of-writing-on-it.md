@@ -1,6 +1,7 @@
 ---
 date: 2026-12-23
 title: I rewrote my blog instead of writing on it
+aiDisclosure: true
 ---
 
 In November 2024, I ended my first blog post by saying that I was looking forward to writing more smaller posts like that one.
@@ -12,5 +13,3 @@ It is still powered by [ReScript](https://rescript-lang.org/) and [Bun](https://
 This also leaves room for something I'd like to do: add actual, executable ReScript examples to my posts rather than just static code snippets. If I need client-side interactivity for those, I can add it without loading a playground on every page.
 
 So that's post number two. Let's see whether I can manage a third one without changing the tech stack first.
-
-*Agent-written, human-reviewed: this post was drafted by RESI, my AI assistant, and reviewed by me.*

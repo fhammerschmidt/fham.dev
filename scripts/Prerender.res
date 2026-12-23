@@ -243,7 +243,13 @@ let prerender = () => {
   copy("static", dist, {recursive: true})
   let routes = makeRoutes(posts)
   let pagePosts = posts->Array.map(post => {
-    let item: Content.post = {slug: post.slug, title: post.title, date: post.date, body: post.body}
+    let item: Content.post = {
+      slug: post.slug,
+      title: post.title,
+      date: post.date,
+      body: post.body,
+      aiDisclosure: ?(post.meta.aiDisclosure->Option.flatMap(JSON.Decode.bool)),
+    }
     item
   })
   routes->Array.forEach(route =>
