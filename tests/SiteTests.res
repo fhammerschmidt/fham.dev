@@ -89,7 +89,11 @@ describe("static Xote output", () => {
     let post = allNodes("blog/" ++ firstSlug ++ "/index.html")
     let article = findTag(post, "article")
     expect(text(article))->toContain("Hello dear reader!")
-    expect(text(findTag(homepage, "article")))->toBe(text(article))
+    let listing = html("api/blog/pages/desc/0.json")->JSON.parseOrThrow
+    let latest = listing->jsonField("items")->Option.flatMap(JSON.Decode.array)->Option.getOrThrow
+    let latestSlug = latest[0]->Option.flatMap(post => jsonString(post, "slug"))->Option.getOrThrow
+    let latestArticle = allNodes("blog/" ++ latestSlug ++ "/index.html")->findTag("article")
+    expect(text(findTag(homepage, "article")))->toBe(text(latestArticle))
     let block = findTag(nodes(article), "code")
     expect(attribute(block, "class")->Option.getOr(""))->toContain("language-res")
     expect(text(block))->toContain("switch await myResultPromise")
