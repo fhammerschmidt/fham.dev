@@ -84,6 +84,13 @@ describe("static Xote output", () => {
     )
   )
 
+  test("blog entries share one list container", () => {
+    let section = allNodes("blog/index.html")->findTag("section")
+    let group = section.childNodes->Option.getOr([])->findTag("div")
+    let entries = nodes(section)->Array.filter(node => tag(node, "a"))
+    expect(nodes(group)->Array.filter(node => tag(node, "a")))->toHaveLength(entries->Array.length)
+  })
+
   test("home and article preserve Markdown content and code highlighting", () => {
     let homepage = allNodes("index.html")
     let post = allNodes("blog/" ++ firstSlug ++ "/index.html")
