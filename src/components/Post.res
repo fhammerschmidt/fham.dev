@@ -69,7 +69,14 @@ let make = (~post: Content.post) =>
       <div class=Styles.date>
         {post.date->Option.mapOr(View.fragment([]), str => str->getFormattedDateString->s)}
       </div>
-      <article class=Styles.body> {Content.render(post.body)} </article>
+      {if post.aiDisclosure->Option.getOr(false) {
+        <article class=Styles.body>
+          {Content.render(post.body)}
+          <AiDisclosure />
+        </article>
+      } else {
+        <article class=Styles.body> {Content.render(post.body)} </article>
+      }}
     </div>
     <p>
       <a class=CommonStyles.inlineLink href="/blog"> {s("More articles")} </a>

@@ -89,7 +89,11 @@ describe("static Xote output", () => {
     let post = allNodes("blog/" ++ firstSlug ++ "/index.html")
     let article = findTag(post, "article")
     expect(text(article))->toContain("Hello dear reader!")
-    expect(text(findTag(homepage, "article")))->toBe(text(article))
+    let listing = html("api/blog/pages/desc/0.json")->JSON.parseOrThrow
+    let latest = listing->jsonField("items")->Option.flatMap(JSON.Decode.array)->Option.getOrThrow
+    let latestSlug = latest[0]->Option.flatMap(post => jsonString(post, "slug"))->Option.getOrThrow
+    let latestArticle = allNodes("blog/" ++ latestSlug ++ "/index.html")->findTag("article")
+    expect(text(findTag(homepage, "article")))->toBe(text(latestArticle))
     let block = findTag(nodes(article), "code")
     expect(attribute(block, "class")->Option.getOr(""))->toContain("language-res")
     expect(text(block))->toContain("switch await myResultPromise")
@@ -102,6 +106,34 @@ describe("static Xote output", () => {
           ),
       ),
     )->toBe(true)
+  })
+
+  test("AI disclosure is opt-in and appears exactly once", () => {
+    let listing = html("api/blog/pages/desc/0.json")->JSON.parseOrThrow
+    let items = listing->jsonField("items")->Option.flatMap(JSON.Decode.array)->Option.getOrThrow
+    items->Array.forEach(
+      post => {
+        let slug = jsonString(post, "slug")->Option.getOrThrow
+        let optedIn =
+          post
+          ->jsonField("meta")
+          ->Option.flatMap(meta => jsonField(meta, "aiDisclosure"))
+          ->Option.flatMap(JSON.Decode.bool)
+          ->Option.getOr(false)
+        let all = allNodes("blog/" ++ slug ++ "/index.html")
+        let disclosures =
+          all->Array.filter(
+            node => tag(node, "aside") && attribute(node, "aria-label") == Some("AI disclosure"),
+          )
+        expect(disclosures)->toHaveLength(optedIn ? 1 : 0)
+        disclosures->Array.forEach(
+          node =>
+            expect(text(node))->toBe(
+              "AI disclosure: this post was drafted by an agent, and reviewed by me.",
+            ),
+        )
+      },
+    )
   })
 
   test("public data and feed paths remain available", () => {

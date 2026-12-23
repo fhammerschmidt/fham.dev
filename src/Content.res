@@ -3,6 +3,7 @@ type post = {
   title: string,
   date: option<string>,
   body: string,
+  aiDisclosure?: bool,
 }
 
 // parse5 decodes entities and parses the build-time Markdown renderer's HTML.

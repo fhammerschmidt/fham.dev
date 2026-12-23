@@ -5,6 +5,7 @@ type metadata = {
   title?: JSON.t,
   date?: dateInput,
   draft?: JSON.t,
+  aiDisclosure?: JSON.t,
 }
 type frontMatter = {attributes: metadata, body: string}
 @module("front-matter") external parse: string => frontMatter = "default"
