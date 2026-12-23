@@ -16,6 +16,7 @@ let pagePaths = [
   "about/index.html",
   "blog/index.html",
   "blog/" ++ firstSlug ++ "/index.html",
+  "blog/i-rescripted-my-blog-instead-of-writing-on-it/index.html",
   "404.html",
 ]
 
