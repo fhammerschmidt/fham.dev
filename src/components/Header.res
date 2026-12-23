@@ -20,10 +20,12 @@ module Styles = {
     align-items: center;
   `
   let shoot = keyframes`
-    0% { transform: translateX(0); }
-    35% { transform: translateX(-3px); animation-timing-function: ease-in; }
-    58% { transform: translateX(5px); animation-timing-function: ease-out; }
-    82%, 100% { transform: translateX(0); }
+    0% { transform: translateX(1.5px) scaleX(1); animation-timing-function: cubic-bezier(0.25, 0.7, 0.2, 1); }
+    22% { transform: translateX(0) scaleX(0.94); animation-timing-function: cubic-bezier(0.75, 0, 0.8, 0.2); }
+    37% { transform: translateX(5px) scaleX(1.05); animation-timing-function: cubic-bezier(0.15, 0.55, 0.3, 1); }
+    50% { transform: translateX(0.35px) scaleX(0.98); animation-timing-function: ease-out; }
+    62% { transform: translateX(1.9px) scaleX(1); animation-timing-function: ease-out; }
+    72%, 100% { transform: translateX(1.5px) scaleX(1); }
   `
   let branding = css`
     display: flex;
@@ -33,8 +35,8 @@ module Styles = {
     text-decoration: none;
     color: inherit;
     @media (min-width: 700px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-      &:hover [data-pipe-arrow], &:focus-visible [data-pipe-arrow] {
-        animation: ${shoot} 760ms ease-out both;
+      &:focus-visible [data-pipe-arrow] {
+        animation: ${shoot} 1320ms linear both;
       }
     }
     @media (max-width: 600px): {
@@ -44,6 +46,15 @@ module Styles = {
       margin-bottom: 10px;
     },
   `
+  let wordmark = css`
+    display: flex;
+    align-items: center;
+    @media (min-width: 700px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+      &:hover [data-pipe-arrow] {
+        animation: ${shoot} 1320ms linear infinite;
+      }
+    }
+  `
   let mark = css`
     width: 24px;
     overflow: visible;
@@ -51,6 +62,11 @@ module Styles = {
     flex-shrink: 0;
     margin-right: 4px;
     color: var(--primary-color);
+    & [data-pipe-arrow] {
+      transform-box: fill-box;
+      transform-origin: left center;
+      transform: translateX(1.5px);
+    }
   `
   let title = css`
     margin: 0;
@@ -86,8 +102,10 @@ let make = (~path: array<string>) => {
   <header class=Styles.container>
     <a href="/" class=Styles.branding>
       <Spacer height="10px" width="0" />
-      <PipeMark class=Styles.mark />
-      <h1 class=Styles.title> {"fham.dev"->s} </h1>
+      <div class=Styles.wordmark>
+        <PipeMark class=Styles.mark />
+        <h1 class=Styles.title> {"fham.dev"->s} </h1>
+      </div>
     </a>
     <Spacer height="20px" width="0" />
     <nav class=Styles.nav>

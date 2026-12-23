@@ -150,7 +150,7 @@ let makeRoutes = (posts: array<post>): array<route> =>
     {
       path: [],
       file: "index.html",
-      title: "Florian Hammerschmidt - " ++ siteTitle,
+      title: posts[0]->Option.mapOr(siteTitle, post => post.title ++ " - " ++ siteTitle),
       canonical: baseUrl ++ "/",
     },
     {path: ["about"], file: "about/index.html", title: siteTitle, canonical: baseUrl ++ "/about/"},
