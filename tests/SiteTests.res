@@ -84,6 +84,12 @@ describe("static Xote output", () => {
     )
   )
 
+  test("the about page avatar is served from the site", () => {
+    let avatar = allNodes("about/index.html")->findTag("img")
+    expect(attribute(avatar, "src"))->toBe(Some("/images/avatar.webp"))
+    expect(stat("dist/images/avatar.webp")->statIsFile)->toBe(true)
+  })
+
   test("blog entries share one list container", () => {
     let section = allNodes("blog/index.html")->findTag("section")
     let group = section.childNodes->Option.getOr([])->findTag("div")
