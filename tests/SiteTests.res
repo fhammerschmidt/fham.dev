@@ -125,8 +125,10 @@ describe("static Xote output", () => {
     let latestArticle = allNodes("blog/" ++ latestSlug ++ "/index.html")->findTag("article")
     expect(text(findTag(homepage, "article")))->toBe(text(latestArticle))
     let articleClass = attribute(article, "class")->Option.getOrThrow
-    expect(html("styles.css"))->toContain(
-      `.${articleClass} pre{width:min(1100px, calc(100vw - 40px));`,
+    let css = html("styles.css")
+    expect(css)->toContain(`.${articleClass}>pre{`)
+    expect(css)->toContain(
+      "width:max-content;min-width:100%;max-width:min(1100px, calc(50vw + 50% - 20px));",
     )
     let block = findTag(nodes(article), "code")
     expect(attribute(block, "class")->Option.getOr(""))->toContain("language-res")
