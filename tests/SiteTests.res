@@ -124,6 +124,10 @@ describe("static Xote output", () => {
     let latestSlug = latest[0]->Option.flatMap(post => jsonString(post, "slug"))->Option.getOrThrow
     let latestArticle = allNodes("blog/" ++ latestSlug ++ "/index.html")->findTag("article")
     expect(text(findTag(homepage, "article")))->toBe(text(latestArticle))
+    let articleClass = attribute(article, "class")->Option.getOrThrow
+    expect(html("styles.css"))->toContain(
+      `.${articleClass} pre{width:min(1100px, calc(100vw - 40px));`,
+    )
     let block = findTag(nodes(article), "code")
     expect(attribute(block, "class")->Option.getOr(""))->toContain("language-res")
     expect(text(block))->toContain("switch await myResultPromise")

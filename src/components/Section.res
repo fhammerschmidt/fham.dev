@@ -11,7 +11,15 @@ module Styles = {
     align-items: center;
     justify-content: center;
   `
+
+  // Leave room for the section and post container padding around 800px of prose.
+  let wide = css`
+    max-width: 860px;
+  `
 }
 
 @jsx.component
-let make = (~children) => <section class=Styles.container> {children} </section>
+let make = (~children, ~wide=false) => {
+  let class = wide ? Emotion.cx(Styles.container, Styles.wide) : Styles.container
+  <section class> {children} </section>
+}
