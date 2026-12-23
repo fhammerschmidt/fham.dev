@@ -7,23 +7,11 @@ let link = css`
   text-decoration: none;
   display: flex;
   flex-direction: column;
-  & h3 span {
-    position: relative;
+  &:hover h3 span, &:focus-visible h3 span {
+    color: var(--primary-color);
+    text-decoration: underline;
+    text-underline-offset: 0.15em;
   }
-  @media (hover: hover) {
-    :hover {
-      & h3 span::after {
-        content: '';
-        position: absolute;
-        bottom: 0;
-        left: 0;
-        right: 0;
-        height: 3;
-        background-color: #000;
-        transform-origin: 0 0;
-      },
-    },
-  },
 `
 
 let inlineLink = css`

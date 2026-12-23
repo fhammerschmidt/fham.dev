@@ -103,11 +103,15 @@ describe("static Xote output", () => {
     expect(stat("dist/images/avatar.webp")->statIsFile)->toBe(true)
   })
 
-  test("blog entries share one list container", () => {
+  test("blog entries share one list container and interaction styles", () => {
     let section = allNodes("blog/index.html")->findTag("section")
     let group = section.childNodes->Option.getOr([])->findTag("div")
     let entries = nodes(section)->Array.filter(node => tag(node, "a"))
     expect(nodes(group)->Array.filter(node => tag(node, "a")))->toHaveLength(entries->Array.length)
+    let class = entries[0]->Option.flatMap(node => attribute(node, "class"))->Option.getOrThrow
+    expect(html("styles.css"))->toContain(
+      `.${class}:hover h3 span,.${class}:focus-visible h3 span{color:var(--primary-color);`,
+    )
   })
 
   test("home and article preserve Markdown content and code highlighting", () => {
