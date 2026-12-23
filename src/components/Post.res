@@ -15,28 +15,6 @@ module Styles = {
     margin-bottom: 10;
     line-height: 1.15;
   `
-  let titlePlaceholder = css`
-    width: 100%;
-    height: 48;
-    margin-top: 50;
-    margin-bottom: 10;
-    max-width: 440;
-    background-color: rgba(0, 0, 0, 0.05);
-  `
-  let datePlaceholder = css`
-    width: 100%;
-    height: 18;
-    margin-bottom: 50;
-    max-width: 90;
-    background-color: rgba(0, 0, 0, 0.05);
-  `
-  let bodyPlaceholder = css`
-    margin-top: 40;
-    width: 100%;
-    height: 200;
-    margin: 3px 0;
-    background-color: rgba(0, 0, 0, 0.05);
-  `
   let date = css`
     font-size: 14;
     opacity: 0.5;
@@ -52,8 +30,6 @@ module Styles = {
     img {
       max-width: 100%;
       height: auto;
-      opacity: 0.0;
-      transition: 300ms ease-out opacity;
     }
     pre {
       padding: 10px 20px;
@@ -85,20 +61,17 @@ module Styles = {
   `
 }
 
-@react.component
-let make = (~post: Pages.item) =>
+@jsx.component
+let make = (~post: Content.post) =>
   <Section>
-    <Pages.Head>
-      <title> {`${post.title} - fham.dev`->s} </title>
-    </Pages.Head>
-    <div className=Styles.container>
-      <h1 className=Styles.title> {post.title->s} </h1>
-      <div className=Styles.date>
-        {post.date->Option.mapOr(React.null, str => str->getFormattedDateString->s)}
+    <div class=Styles.container>
+      <h1 class=Styles.title> {post.title->s} </h1>
+      <div class=Styles.date>
+        {post.date->Option.mapOr(View.fragment([]), str => str->getFormattedDateString->s)}
       </div>
-      <article className=Styles.body dangerouslySetInnerHTML={"__html": post.body} />
+      <article class=Styles.body> {Content.render(post.body)} </article>
     </div>
     <p>
-      <a className=CommonStyles.inlineLink href="/blog"> {s("More articles")} </a>
+      <a class=CommonStyles.inlineLink href="/blog"> {s("More articles")} </a>
     </p>
   </Section>

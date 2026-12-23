@@ -1,10 +1,10 @@
-@react.component
+@jsx.component
 let make = (~width="10px", ~height="10px", ()) => {
-  let className = Emotion.css`
+  let class = Emotion.css`
     width: ${width}; 
     height: ${height}; 
     flexShrink: 0;
   `
 
-  <div className />
+  <div class />
 }

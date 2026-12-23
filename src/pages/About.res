@@ -48,35 +48,31 @@ module Styles = {
   `
 }
 
-@react.component
+@jsx.component
 let make = () => {
   <Section>
-    <div className=Styles.imageContainer>
-      <div className=Styles.imageContents>
+    <div class=Styles.imageContainer>
+      <div class=Styles.imageContents>
         <img
-          className=Styles.image
+          class=Styles.image
           alt="Florian Hammerschmidt"
           src="https://avatars.githubusercontent.com/fhammerschmidt?size=400"
         />
       </div>
     </div>
     <Spacer height="40px" />
-    <div className=Styles.text>
-      <p className=Styles.firstParagraph>
+    <div class=Styles.text>
+      <p class=Styles.firstParagraph>
         <strong> {`Servus!`->s} </strong>
       </p>
-      <p className=Styles.firstParagraph>
-        {`My name is Florian and I am from Vienna, Austria.`->s}
-      </p>
-      <p className=Styles.firstParagraph>
+      <p class=Styles.firstParagraph> {`My name is Florian and I am from Vienna, Austria.`->s} </p>
+      <p class=Styles.firstParagraph>
         {`I am a Senior Software Engineer at `->s}
-        <a className=CommonStyles.inlineLink href="https://cca.io" target="__blank">
-          {"cca.io"->s}
-        </a>
+        <a class=CommonStyles.inlineLink href="https://cca.io" target="__blank"> {"cca.io"->s} </a>
         {`, where we build web and mobile apps for public safety and public transport companies. In these domains it is very important to have reliable and robust software, which is why we build our software with statically and soundly typed programming languages like ReScript.`->s}
         <Spacer />
         {"If you are interested in the ReScript programming language, please check out my "->s}
-        <a className=CommonStyles.inlineLink href="/blog"> {s("blog")} </a>
+        <a class=CommonStyles.inlineLink href="/blog"> {s("blog")} </a>
         {"."->s}
       </p>
     </div>

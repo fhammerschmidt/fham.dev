@@ -1,0 +1,148 @@
+open BuildFs
+
+type assertion<'a>
+@module("bun:test") external describe: (string, unit => unit) => unit = "describe"
+@module("bun:test") external test: (string, unit => unit) => unit = "test"
+@module("bun:test") external expect: 'a => assertion<'a> = "expect"
+@send external toBe: (assertion<'a>, 'a) => unit = "toBe"
+@send external toContain: (assertion<string>, string) => unit = "toContain"
+@send external toHaveLength: (assertion<array<'a>>, int) => unit = "toHaveLength"
+
+@module("parse5") external parse: string => Content.htmlNode = "parse"
+
+let firstSlug = "2024-11-29-bun-run-init-res-mjs"
+let pagePaths = [
+  "index.html",
+  "about/index.html",
+  "blog/index.html",
+  "blog/" ++ firstSlug ++ "/index.html",
+  "404.html",
+]
+
+let rec nodes = (node: Content.htmlNode): array<Content.htmlNode> =>
+  [node, ...node.childNodes->Option.getOr([])->Array.flatMap(nodes)]
+let attribute = (node: Content.htmlNode, name) =>
+  node.attrs
+  ->Option.flatMap(attrs => attrs->Array.find(attr => attr.name == name))
+  ->Option.map(attr => attr.value)
+let rec text = (node: Content.htmlNode) =>
+  if node.nodeName == "#text" {
+    node.value->Option.getOr("")
+  } else {
+    node.childNodes->Option.getOr([])->Array.map(text)->Array.join("")
+  }
+let html = path => Path.join("dist", path)->readFile
+let allNodes = path => html(path)->parse->nodes
+let tag = (node: Content.htmlNode, tag) => node.tagName == Some(tag)
+let findTag = (all, name) => all->Array.find(node => tag(node, name))->Option.getOrThrow
+let jsonField = (value, name) =>
+  value->JSON.Decode.object->Option.flatMap(dict => dict->Dict.get(name))
+let jsonString = (value, name) => jsonField(value, name)->Option.flatMap(JSON.Decode.string)
+
+describe("static Xote output", () => {
+  pagePaths->Array.forEach(path =>
+    test(
+      path ++ " has server-rendered layout, metadata and valid local references",
+      () => {
+        let all = allNodes(path)
+        expect(
+          all->Array.some(node => tag(node, "html") && attribute(node, "lang") == Some("en")),
+        )->toBe(true)
+        expect(all->Array.some(node => tag(node, "header")))->toBe(true)
+        expect(all->Array.some(node => tag(node, "footer")))->toBe(true)
+        expect(all->Array.filter(node => tag(node, "script")))->toHaveLength(0)
+        expect(
+          all->Array.filter(
+            node => tag(node, "link") && attribute(node, "rel") == Some("canonical"),
+          ),
+        )->toHaveLength(1)
+        expect(
+          all->Array.some(
+            node =>
+              tag(node, "link") &&
+              attribute(node, "rel") == Some("stylesheet") &&
+              attribute(node, "href") == Some("/styles.css"),
+          ),
+        )->toBe(true)
+        all->Array.forEach(
+          node =>
+            ["href", "src"]->Array.forEach(
+              name =>
+                switch attribute(node, name) {
+                | Some(value)
+                  if value->String.startsWith("/") && !(value->String.startsWith("//")) =>
+                  let path = Path.join("dist", value)
+                  let info = stat(path)
+                  if info->isDirectory {
+                    expect(Path.join(path, "index.html")->stat->statIsFile)->toBe(true)
+                  }
+                | _ => ()
+                },
+            ),
+        )
+      },
+    )
+  )
+
+  test("home and article preserve Markdown content and code highlighting", () => {
+    let homepage = allNodes("index.html")
+    let post = allNodes("blog/" ++ firstSlug ++ "/index.html")
+    let article = findTag(post, "article")
+    expect(text(article))->toContain("Hello dear reader!")
+    expect(text(findTag(homepage, "article")))->toBe(text(article))
+    let block = findTag(nodes(article), "code")
+    expect(attribute(block, "class")->Option.getOr(""))->toContain("language-res")
+    expect(text(block))->toContain("switch await myResultPromise")
+    expect(
+      nodes(block)->Array.some(
+        node =>
+          attribute(node, "class")->Option.mapOr(
+            false,
+            value => value->String.includes("hljs-keyword"),
+          ),
+      ),
+    )->toBe(true)
+  })
+
+  test("public data and feed paths remain available", () => {
+    let item = html("api/blog/items/" ++ firstSlug ++ ".json")->JSON.parseOrThrow
+    expect(jsonString(item, "title"))->toBe(Some("bun run Init.res.mjs"))
+    expect(jsonString(item, "date"))->toBe(Some("Fri, 29 Nov 2024 00:00:00 GMT"))
+    ["asc", "desc"]->Array.forEach(
+      direction => {
+        let listing = html("api/blog/pages/" ++ direction ++ "/0.json")->JSON.parseOrThrow
+        let items = jsonField(listing, "items")->Option.flatMap(JSON.Decode.array)->Option.getOr([])
+        expect(items->Array.some(item => jsonString(item, "slug") == Some(firstSlug)))->toBe(true)
+        expect(html("api/blog/feeds/" ++ direction ++ "/feed.xml"))->toContain(
+          "<guid isPermaLink=\"false\">" ++ firstSlug ++ "</guid>",
+        )
+      },
+    )
+    expect(html("sitemap.xml"))->toContain("https://fham.dev/blog/" ++ firstSlug ++ "/")
+    expect(html("CNAME")->String.trim)->toBe("fham.dev")
+    expect(html("styles.css"))->toContain("--primary-color:#e6484f")
+    expect(readdir("dist")->Array.filter(file => file->String.endsWith(".js")))->toHaveLength(0)
+  })
+
+  test("new article text and HTML entities render safely", () => {
+    let all =
+      App.render({
+        path: ["blog", "example"],
+        title: "A & B <title>",
+        canonical: "https://fham.dev/blog/example/",
+        posts: [
+          {
+            title: "A & B <title>",
+            slug: "example",
+            date: None,
+            body: "<p>Escaped &lt;script&gt; &amp; text</p>",
+          },
+        ],
+      })
+      ->parse
+      ->nodes
+    expect(findTag(all, "title")->text)->toBe("A & B <title>")
+    expect(findTag(all, "article")->text)->toBe("Escaped <script> & text")
+    expect(all->Array.some(node => tag(node, "script")))->toBe(false)
+  })
+})

@@ -60,24 +60,20 @@ module Styles = {
   `
 }
 
-@react.component
-let make = () => {
-  <header className=Styles.container>
-    <Pages.Link href="/" className=Styles.branding>
+@jsx.component
+let make = (~path: array<string>) => {
+  let linkClass = name =>
+    path[0] == Some(name) ? Emotion.cx(Styles.link, Styles.activeLink) : Styles.link
+  <header class=Styles.container>
+    <a href="/" class=Styles.branding>
       <Spacer height="10px" width="0" />
-      <h1 className=Styles.title> {"fham.dev"->s} </h1>
-    </Pages.Link>
+      <h1 class=Styles.title> {"fham.dev"->s} </h1>
+    </a>
     <Spacer height="20px" width="0" />
-    <nav className=Styles.nav>
-      <Pages.Link
-        href="/blog" matchSubroutes=true className=Styles.link activeClassName=Styles.activeLink>
-        {"Blog"->s}
-      </Pages.Link>
-      <div className=Styles.slash> {s("/")} </div>
-      <Pages.Link
-        href="/about" matchSubroutes=true className=Styles.link activeClassName=Styles.activeLink>
-        {"About"->s}
-      </Pages.Link>
+    <nav class=Styles.nav>
+      <a href="/blog" class={linkClass("blog")}> {"Blog"->s} </a>
+      <div class=Styles.slash> {s("/")} </div>
+      <a href="/about" class={linkClass("about")}> {"About"->s} </a>
     </nav>
   </header>
 }

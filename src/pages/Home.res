@@ -1,14 +1,6 @@
-@react.component
-let make = () => {
-  let list = Pages.useCollection("blog")
-
-  switch list {
-  | NotAsked | Loading => <LoadingContainer />
-  | Done(Error(_)) => <Pages.ErrorIndicator />
-  | Done(Ok({items})) =>
-    switch items[0] {
-    | None => React.null
-    | Some({slug}) => <BlogPost slug />
-    }
+@jsx.component
+let make = (~posts: array<Content.post>) =>
+  switch posts[0] {
+  | Some(post) => <Post post />
+  | None => View.fragment([])
   }
-}

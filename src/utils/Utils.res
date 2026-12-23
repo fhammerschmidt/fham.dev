@@ -1,7 +1,6 @@
 // This module is automatically opened.
 
-// Shorter replacement for React.string
-external s: string => React.element = "%identity"
+let s = View.text
 
 let padLeft = value =>
   switch String.length(value) {
