@@ -207,6 +207,9 @@ let render = page =>
         <meta name="twitter:card" attrs=[("content", "summary_large_image")] />
         <meta attrs=[("property", "og:type"), ("content", "website")] />
         <link attrs=[("rel", "canonical")] href=page.canonical />
+        <link
+          attrs=[("rel", "icon"), ("type", "image/svg+xml"), ("sizes", "any")] href="/favicon.svg"
+        />
         <link attrs=[("rel", "stylesheet")] href="/styles.css" />
       </head>
       <body>

@@ -49,6 +49,15 @@ describe("static Xote output", () => {
           all->Array.some(node => tag(node, "html") && attribute(node, "lang") == Some("en")),
         )->toBe(true)
         expect(all->Array.some(node => tag(node, "header")))->toBe(true)
+        expect(
+          all->Array.some(
+            node =>
+              tag(node, "link") &&
+              attribute(node, "rel") == Some("icon") &&
+              attribute(node, "href") == Some("/favicon.svg") &&
+              attribute(node, "type") == Some("image/svg+xml"),
+          ),
+        )->toBe(true)
         expect(all->Array.some(node => tag(node, "footer")))->toBe(true)
         let scripts = all->Array.filter(node => tag(node, "script"))
         expect(scripts)->toHaveLength(1)
