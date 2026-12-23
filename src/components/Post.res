@@ -2,10 +2,10 @@ module Styles = {
   open Emotion
 
   let container = css`
-    max-width: 640px;
     margin: 20px auto;
     padding: 0 10px;
     width: 100%;
+    min-width: 0;
     flex-grow: 1;
   `
   let title = css`
@@ -37,6 +37,11 @@ module Styles = {
       webkit-overflow-scrolling: touch;
       font-size: 16;
       border-radius: 8;
+      @media (min-width: 860px) {
+        width: min(1100px, calc(100vw - 40px));
+        margin-left: 50%;
+        transform: translateX(-50%);
+      }
     }
     code {
       font-family: SFMono-Regular, Consolas, Liberation Mono, Menlo, Courier, monospace;
@@ -63,7 +68,7 @@ module Styles = {
 
 @jsx.component
 let make = (~post: Content.post) =>
-  <Section>
+  <Section wide=true>
     <div class=Styles.container>
       <h1 class=Styles.title> {post.title->s} </h1>
       <div class=Styles.date>
