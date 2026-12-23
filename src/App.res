@@ -180,6 +180,10 @@ let content = (page: page) =>
   | _ => View.fragment([])
   }
 
+// Xote escapes text nodes, including script data. Insert this constant, non-executable
+// JSON rule into the generated head without HTML-escaping it.
+let speculationRules = `<script type="speculationrules">{"prefetch":[{"where":{"and":[{"href_matches":["/","/blog","/blog/","/about","/about/","/blog/:slug/"]},{"not":{"selector_matches":"a[download], a[href*='#'], a[target]:not([target='_self'])"}}]},"eagerness":"moderate"}]}</script>`
+
 let render = page =>
   "<!DOCTYPE html>" ++
   SSR.renderToString(() =>
@@ -215,4 +219,4 @@ let render = page =>
         </div>
       </body>
     </html>
-  )
+  )->String.replace("</head>", speculationRules ++ "</head>")
