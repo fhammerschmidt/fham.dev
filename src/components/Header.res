@@ -75,7 +75,8 @@ module Styles = {
     width: 24px;
     overflow: visible;
     height: 24px;
-    flex-shrink: 0;
+    /* The f ends at y=25 in a 32-unit viewBox, leaving 5.25px below its baseline. */
+    vertical-align: -5.25px;
     margin-right: 4px;
     color: var(--primary-color);
     & [data-pipe-shaft], & [data-pipe-head] {
@@ -86,8 +87,7 @@ module Styles = {
   `
   let title = css`
     margin: 0;
-    display: flex;
-    flex-direction: column;
+    white-space: nowrap;
     font-weight: bold;
     font-size: 1rem;
     line-height: 1.2;
@@ -119,8 +119,10 @@ let make = (~path: array<string>) => {
     <a href="/" class=Styles.branding>
       <Spacer height="10px" width="0" />
       <div class=Styles.wordmark>
-        <PipeMark class=Styles.mark />
-        <h1 class=Styles.title> {"fham.dev"->s} </h1>
+        <h1 class=Styles.title>
+          <PipeMark class=Styles.mark />
+          {"fham.dev"->s}
+        </h1>
       </div>
     </a>
     <Spacer height="20px" width="0" />
