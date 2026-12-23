@@ -53,7 +53,7 @@ let make = () => {
   <Section>
     <div class=Styles.imageContainer>
       <div class=Styles.imageContents>
-        <img class=Styles.image alt="Florian Hammerschmidt" src="/images/avatar.jpg" />
+        <img class=Styles.image alt="Florian Hammerschmidt" src="/images/avatar.webp" />
       </div>
     </div>
     <Spacer height="40px" />

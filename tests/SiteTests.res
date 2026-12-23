@@ -86,8 +86,8 @@ describe("static Xote output", () => {
 
   test("the about page avatar is served from the site", () => {
     let avatar = allNodes("about/index.html")->findTag("img")
-    expect(attribute(avatar, "src"))->toBe(Some("/images/avatar.jpg"))
-    expect(stat("dist/images/avatar.jpg")->statIsFile)->toBe(true)
+    expect(attribute(avatar, "src"))->toBe(Some("/images/avatar.webp"))
+    expect(stat("dist/images/avatar.webp")->statIsFile)->toBe(true)
   })
 
   test("blog entries share one list container", () => {
