@@ -50,6 +50,11 @@ describe("static Xote output", () => {
         )->toBe(true)
         expect(all->Array.some(node => tag(node, "header")))->toBe(true)
         expect(
+          nodes(findTag(all, "header"))->Array.some(
+            node => attribute(node, "data-pipe-arrow") == Some(""),
+          ),
+        )->toBe(true)
+        expect(
           all->Array.some(
             node =>
               tag(node, "link") &&
@@ -123,16 +128,38 @@ describe("static Xote output", () => {
     )
   })
 
-  test("home and article preserve Markdown content and code highlighting", () => {
+  test("home lists recent posts in chronological order", () => {
     let homepage = allNodes("index.html")
+    let main = findTag(homepage, "main")
+    expect(text(findTag(nodes(main), "h2")))->toBe("Florian Hammerschmidt")
+    expect(homepage->Array.some(node => tag(node, "article")))->toBe(false)
+    let listing = html("api/blog/pages/desc/0.json")->JSON.parseOrThrow
+    let latest = listing->jsonField("items")->Option.flatMap(JSON.Decode.array)->Option.getOrThrow
+    let expected =
+      latest->Array.slice(~start=0, ~end=2)->Array.filterMap(post => jsonString(post, "slug"))
+    let entries =
+      nodes(main)->Array.filter(
+        node =>
+          tag(node, "a") &&
+          attribute(node, "href")->Option.mapOr(
+            false,
+            href => href->String.startsWith("/blog/") && href != "/blog/",
+          ),
+      )
+    expect(entries->Array.filterMap(node => attribute(node, "href"))->Array.join(","))->toBe(
+      expected->Array.map(slug => `/blog/${slug}/`)->Array.join(","),
+    )
+    entries->Array.forEach(
+      entry => {
+        expect(nodes(entry)->Array.some(node => tag(node, "h3")))->toBe(true)
+      },
+    )
+  })
+
+  test("articles preserve Markdown content and code highlighting", () => {
     let post = allNodes("blog/" ++ firstSlug ++ "/index.html")
     let article = findTag(post, "article")
     expect(text(article))->toContain("Hello dear reader!")
-    let listing = html("api/blog/pages/desc/0.json")->JSON.parseOrThrow
-    let latest = listing->jsonField("items")->Option.flatMap(JSON.Decode.array)->Option.getOrThrow
-    let latestSlug = latest[0]->Option.flatMap(post => jsonString(post, "slug"))->Option.getOrThrow
-    let latestArticle = allNodes("blog/" ++ latestSlug ++ "/index.html")->findTag("article")
-    expect(text(findTag(homepage, "article")))->toBe(text(latestArticle))
     let articleClass = attribute(article, "class")->Option.getOrThrow
     let css = html("styles.css")
     expect(css)->toContain(`.${articleClass}>pre{`)

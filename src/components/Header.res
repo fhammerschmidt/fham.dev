@@ -7,7 +7,7 @@ module Styles = {
     align-items: center;
     flex-grow: 1;
     justify-content: space-between;
-    color: var(--text-color-light);
+    color: inherit;
     padding: 20px;
     @media (max-width: 600px): {
       flex-direction: column;
@@ -19,6 +19,12 @@ module Styles = {
     flex-direction: row;
     align-items: center;
   `
+  let shoot = keyframes`
+    0% { transform: translateX(0); }
+    35% { transform: translateX(-3px); animation-timing-function: ease-in; }
+    58% { transform: translateX(5px); animation-timing-function: ease-out; }
+    82%, 100% { transform: translateX(0); }
+  `
   let branding = css`
     display: flex;
     flex-direction: row;
@@ -26,12 +32,25 @@ module Styles = {
     flex-grow: 1;
     text-decoration: none;
     color: inherit;
+    @media (min-width: 700px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+      &:hover [data-pipe-arrow], &:focus-visible [data-pipe-arrow] {
+        animation: ${shoot} 760ms ease-out both;
+      }
+    }
     @media (max-width: 600px): {
       flex-grow: 0;
       flex-direction: column;
       text-align: center;
       margin-bottom: 10px;
     },
+  `
+  let mark = css`
+    width: 24px;
+    overflow: visible;
+    height: 24px;
+    flex-shrink: 0;
+    margin-right: 4px;
+    color: var(--primary-color);
   `
   let title = css`
     margin: 0;
@@ -67,6 +86,7 @@ let make = (~path: array<string>) => {
   <header class=Styles.container>
     <a href="/" class=Styles.branding>
       <Spacer height="10px" width="0" />
+      <PipeMark class=Styles.mark />
       <h1 class=Styles.title> {"fham.dev"->s} </h1>
     </a>
     <Spacer height="20px" width="0" />
