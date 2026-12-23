@@ -64,34 +64,34 @@ module Styles = {
   `
 }
 
-@react.component
+@jsx.component
 let make = () => {
   let year = Date.make()->Date.getFullYear->Int.toString
 
-  <footer className=Styles.footer>
-    <div className=Styles.social>
+  <footer class=Styles.footer>
+    <div class=Styles.social>
       <div>
-        <a className=Styles.iconLink href="https://github.com/fhammerschmidt">
+        <a class=Styles.iconLink href="https://github.com/fhammerschmidt">
           <Icon.GitHub />
         </a>
-        <a className=Styles.iconLink href="https://x.com/fham_r">
+        <a class=Styles.iconLink href="https://x.com/fham_r">
           <Icon.X />
         </a>
-        <a className=Styles.iconLink href="https://bsky.app/profile/fham.dev">
+        <a class=Styles.iconLink href="https://bsky.app/profile/fham.dev">
           <Icon.Bluesky />
         </a>
       </div>
     </div>
-    <div className=Styles.message>
+    <div class=Styles.message>
       {"Made with ❤️ and "->s}
-      <span className=Styles.rescript>
+      <span class=Styles.rescript>
         <a href="https://rescript-lang.org/">
           <Icon.ReScript />
         </a>
       </span>
       {"by Florian Hammerschmidt"->s}
     </div>
-    <div className=Styles.spacer> {nbsp->s} </div>
-    <div className=Styles.copyright> {`© ${year}`->s} </div>
+    <div class=Styles.spacer> {nbsp->s} </div>
+    <div class=Styles.copyright> {`© ${year}`->s} </div>
   </footer>
 }

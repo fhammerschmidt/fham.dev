@@ -160,72 +160,59 @@ module Styles = {
   `
 }
 
-// <meta property="og:image" content={config.baseUrl ++ "/public/assets/images/share.jpg"} />
-// <meta name="twitter:image" content={config.baseUrl ++ "/public/assets/images/share.jpg"} />
-// <meta name="twitter:site" content="@fham_r" />
-// <meta property="og:image:width" content="1500" />
-// <meta property="og:image:height" content="777" />
-// <link rel="shortcut icon" href="/public/assets/images/favicon.png" />
-
-let make = ({url, config}: Pages.App.appProps) => {
-  React.useEffect1(() => {
-    let () = globalThis["scrollTo"](0, 0)
-    None
-  }, [url.path->List.toArray->Array.join("/")])
-
-  <>
-    <div className=Styles.wrapper>
-      <Pages.Head>
-        <html lang="en" />
-        <meta charSet="UTF-8" />
-        <meta
-          name="viewport"
-          content="width=device-width, initial-scale=1, shrink-to-fit=no, viewport-fit=cover"
-        />
-        <meta name="twitter:card" content="summary_large_image" />
-        <meta property="og:type" content="website" />
-        {
-          let url = config.baseUrl ++ ("/" ++ url.path->List.toArray->Array.join("/"))
-          <link rel="canonical" href={url->String.endsWith("/") ? url : url ++ "/"} />
-        }
-      </Pages.Head>
-      <Header />
-      <div key={url.path->List.toArray->Array.join("/")}>
-        {switch url.path {
-        | list{} => <Home />
-        | list{"about"} => <About />
-        | list{"blog"} => <BlogPostList />
-        | list{"blog", slug} => <BlogPost slug />
-        | _ => React.null
-        }}
-      </div>
-    </div>
-    <Footer />
-  </>
+type page = {
+  path: array<string>,
+  title: string,
+  canonical: string,
+  posts: array<Content.post>,
 }
 
-let default = Pages.make(
-  make,
-  {
-    siteTitle: "fham.dev",
-    siteDescription: "Web- and mobile app developer. ReScript. React. React-Native.",
-    mode: Static,
-    distDirectory: "dist",
-    baseUrl: "https://fham.dev",
-    staticsDirectory: Some("static"),
-    paginateBy: 20,
-    variants: [
-      {
-        subdirectory: None,
-        localeFile: None,
-        contentDirectory: "content",
-        getUrlsToPrerender: ({getAll}) =>
-          Array.concatMany(
-            ["/", "blog", "about"],
-            [getAll("blog")->Array.map(slug => "/blog/" ++ slug), ["404.html"]],
-          ),
-        getRedirectMap: None,
-      },
-    ],
-  },
-)
+let content = (page: page) =>
+  switch page.path {
+  | [] => <Home posts=page.posts />
+  | ["about"] => <About />
+  | ["blog"] => <BlogPostList posts=page.posts />
+  | ["blog", slug] =>
+    switch page.posts->Array.find(post => post.slug == slug) {
+    | Some(post) => <Post post />
+    | None => View.fragment([])
+    }
+  | _ => View.fragment([])
+  }
+
+let render = page =>
+  "<!DOCTYPE html>" ++
+  SSR.renderToString(() =>
+    <html attrs=[("lang", "en")]>
+      <head>
+        <title> {s(page.title)} </title>
+        <meta attrs=[("charset", "UTF-8")] />
+        <meta
+          name="description"
+          attrs=[("content", "Web- and mobile app developer. ReScript. React. React-Native.")]
+        />
+        <meta
+          name="viewport"
+          attrs=[
+            (
+              "content",
+              "width=device-width, initial-scale=1, shrink-to-fit=no, viewport-fit=cover",
+            ),
+          ]
+        />
+        <meta name="twitter:card" attrs=[("content", "summary_large_image")] />
+        <meta attrs=[("property", "og:type"), ("content", "website")] />
+        <link attrs=[("rel", "canonical")] href=page.canonical />
+        <link attrs=[("rel", "stylesheet")] href="/styles.css" />
+      </head>
+      <body>
+        <div id="root">
+          <div class=Styles.wrapper>
+            <Header path=page.path />
+            <div> {content(page)} </div>
+          </div>
+          <Footer />
+        </div>
+      </body>
+    </html>
+  )

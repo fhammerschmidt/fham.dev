@@ -40,22 +40,22 @@ module Card = {
     `
   }
 
-  @react.component
+  @jsx.component
   let make = (~card, ()) => {
     let contents =
       <>
-        <div className=Styles.imageContainer>
-          <img className=Styles.image src=card.image alt="" />
+        <div class=Styles.imageContainer>
+          <img class=Styles.image src=card.image alt="" />
         </div>
-        <div className=Styles.text> {card.name->s} </div>
+        <div class=Styles.text> {card.name->s} </div>
         {switch card.description {
-        | Some(description) => <div className=Styles.textSmall> {description->s} </div>
-        | None => React.null
+        | Some(description) => <div class=Styles.textSmall> {description->s} </div>
+        | None => View.fragment([])
         }}
       </>
     switch card.url {
-    | Some(href) => <a href className=Styles.container> contents </a>
-    | None => <div className=Styles.container> contents </div>
+    | Some(href) => <a href class=Styles.container> contents </a>
+    | None => <div class=Styles.container> contents </div>
     }
   }
 }
@@ -75,10 +75,10 @@ module Styles = {
   `
 }
 
-@react.component
+@jsx.component
 let make = (~cards, ()) =>
-  <div className=Styles.root>
-    <div className=Styles.container>
-      {cards->Array.map(((id, card)) => <Card key=id card />)->React.array}
+  <div class=Styles.root>
+    <div class=Styles.container>
+      {cards->Array.map(((id, card)) => <Card key=id card />)->View.fragment}
     </div>
   </div>

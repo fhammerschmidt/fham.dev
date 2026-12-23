@@ -10,7 +10,7 @@ let className = Emotion.css`
     align-items: stretch;
   `
 
-@react.component
+@jsx.component
 let make = (~children) => {
-  <div className> {children} </div>
+  <div class=className> {children} </div>
 }

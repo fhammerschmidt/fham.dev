@@ -6,5 +6,5 @@ let className = Emotion.css`
   flex-grow: 1;
 `
 
-@react.component
-let make = (~children) => <div className> {children} </div>
+@jsx.component
+let make = (~children) => <div class=className> {children} </div>

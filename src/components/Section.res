@@ -13,5 +13,5 @@ module Styles = {
   `
 }
 
-@react.component
-let make = (~children) => <section className=Styles.container> {children} </section>
+@jsx.component
+let make = (~children) => <section class=Styles.container> {children} </section>

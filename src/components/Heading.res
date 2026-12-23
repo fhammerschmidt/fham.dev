@@ -8,5 +8,6 @@ let className = Emotion.css`
     }
   `
 
-@react.component
-let make = (~text, ~level=2, ()) => <div className role="heading" ariaLevel=level> {text->s} </div>
+@jsx.component
+let make = (~text, ~level=2, ()) =>
+  <div class=className role="heading" attrs=[("aria-level", Int.toString(level))]> {text->s} </div>

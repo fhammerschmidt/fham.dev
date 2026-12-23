@@ -1,6 +1,9 @@
 {
   "name": "fham.dev",
-  "jsx": { "version": 4 },
+  "jsx": {
+    "version": 4,
+    "module": "XoteJSX"
+  },
   "sources": {
     "dir": "src",
     "subdirs": true
@@ -9,15 +12,12 @@
     "module": "esmodule",
     "in-source": true
   },
-  "suffix": ".mjs",
-  "bs-dependencies": [
-    "@rescript/core",
-    "@rescript/react",
-    "rescript-pages",
-    "rescript-asyncdata"
+  "suffix": ".res.mjs",
+  "dependencies": [
+    "xote"
   ],
-  "bsc-flags": [
-    "-open RescriptCore",
+  "compiler-flags": [
+    "-open Xote",
     "-open Utils"
   ]
 }

@@ -1,8 +1,9 @@
 module ReScript = {
-  @react.component
+  @jsx.component
   let make = () =>
     <svg
-      xmlns="http://www.w3.org/2000/svg" width="25" height="25" viewBox="0 0 250 250" fill="none">
+      xmlns="http://www.w3.org/2000/svg" width="25" height="25" viewBox="0 0 250 250" fill="none"
+    >
       <g filter="url(#filter0_i)">
         <path
           d="M0 80.0864C0 46.7186 6.38451e-06 30.0439 8.49552 18.3416C11.2413 14.5639 14.5639 11.2412 18.3417 8.49549C30.0322 -1.91535e-05 46.7186 0 80.0814 0H169.912C203.28 0 219.954 -1.91535e-05 231.657 8.49549C235.434 11.2402 238.755 14.563 241.498 18.3416C249.998 30.0372 249.998 46.7186 249.998 80.0864V169.914C249.998 203.281 249.998 219.956 241.498 231.658C238.756 235.436 235.435 238.758 231.657 241.499C219.961 250 203.28 250 169.912 250H80.0814C46.7186 250 30.0389 250 18.3417 241.499C14.563 238.757 11.2402 235.435 8.49552 231.658C6.38451e-06 219.963 0 203.281 0 169.914V80.0864Z"
@@ -33,21 +34,36 @@ module ReScript = {
           y="-1.67367"
           width="249.998"
           height="251.674"
-          filterUnits="userSpaceOnUse"
-          colorInterpolationFilters="sRGB">
-          <feFlood floodOpacity="0" result="BackgroundImageFix" />
-          <feBlend mode="normal" in_="SourceGraphic" in2="BackgroundImageFix" result="shape" />
+          attrs=[("filterUnits", "userSpaceOnUse"), ("color-interpolation-filters", "sRGB")]
+        >
+          <feFlood attrs=[("flood-opacity", "0"), ("result", "BackgroundImageFix")] />
+          <feBlend
+            attrs=[
+              ("mode", "normal"),
+              ("in", "SourceGraphic"),
+              ("in2", "BackgroundImageFix"),
+              ("result", "shape"),
+            ]
+          />
           <feColorMatrix
-            in_="SourceAlpha"
-            type_="matrix"
-            values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0"
-            result="hardAlpha"
+            attrs=[
+              ("in", "SourceAlpha"),
+              ("type", "matrix"),
+              ("values", "0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0"),
+              ("result", "hardAlpha"),
+            ]
           />
           <feOffset dy="-1.67367" />
-          <feGaussianBlur stdDeviation="1.67367" />
-          <feComposite in2="hardAlpha" operator="arithmetic" k2="-1" k3="1" />
-          <feColorMatrix type_="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.2 0" />
-          <feBlend mode="normal" in2="shape" result="effect1_innerShadow" />
+          <feGaussianBlur attrs=[("stdDeviation", "1.67367")] />
+          <feComposite
+            attrs=[("in2", "hardAlpha"), ("operator", "arithmetic"), ("k2", "-1"), ("k3", "1")]
+          />
+          <feColorMatrix
+            attrs=[("type", "matrix"), ("values", "0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.2 0")]
+          />
+          <feBlend
+            attrs=[("mode", "normal"), ("in2", "shape"), ("result", "effect1_innerShadow")]
+          />
         </filter>
         <filter
           id="filter1_di"
@@ -55,29 +71,57 @@ module ReScript = {
           y="56.6299"
           width="64.8321"
           height="66.5058"
-          filterUnits="userSpaceOnUse"
-          colorInterpolationFilters="sRGB">
-          <feFlood floodOpacity="0" result="BackgroundImageFix" />
+          attrs=[("filterUnits", "userSpaceOnUse"), ("color-interpolation-filters", "sRGB")]
+        >
+          <feFlood attrs=[("flood-opacity", "0"), ("result", "BackgroundImageFix")] />
           <feColorMatrix
-            in_="SourceAlpha" type_="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0"
+            attrs=[
+              ("in", "SourceAlpha"),
+              ("type", "matrix"),
+              ("values", "0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0"),
+            ]
           />
           <feOffset dx="2.11999" dy="2.11999" />
-          <feColorMatrix type_="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.15 0" />
-          <feBlend mode="normal" in2="BackgroundImageFix" result="effect1_dropShadow" />
-          <feBlend mode="normal" in_="SourceGraphic" in2="effect1_dropShadow" result="shape" />
           <feColorMatrix
-            in_="SourceAlpha"
-            type_="matrix"
-            values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0"
-            result="hardAlpha"
+            attrs=[("type", "matrix"), ("values", "0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.15 0")]
+          />
+          <feBlend
+            attrs=[
+              ("mode", "normal"),
+              ("in2", "BackgroundImageFix"),
+              ("result", "effect1_dropShadow"),
+            ]
+          />
+          <feBlend
+            attrs=[
+              ("mode", "normal"),
+              ("in", "SourceGraphic"),
+              ("in2", "effect1_dropShadow"),
+              ("result", "shape"),
+            ]
+          />
+          <feColorMatrix
+            attrs=[
+              ("in", "SourceAlpha"),
+              ("type", "matrix"),
+              ("values", "0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0"),
+              ("result", "hardAlpha"),
+            ]
           />
           <feOffset dx="-3.34735" dy="-5.02102" />
-          <feGaussianBlur stdDeviation="4.23998" />
-          <feComposite in2="hardAlpha" operator="arithmetic" k2="-1" k3="1" />
-          <feColorMatrix
-            type_="matrix" values="0 0 0 0 0.909804 0 0 0 0 0.309804 0 0 0 0 0.309804 0 0 0 0.25 0"
+          <feGaussianBlur attrs=[("stdDeviation", "4.23998")] />
+          <feComposite
+            attrs=[("in2", "hardAlpha"), ("operator", "arithmetic"), ("k2", "-1"), ("k3", "1")]
           />
-          <feBlend mode="normal" in2="shape" result="effect2_innerShadow" />
+          <feColorMatrix
+            attrs=[
+              ("type", "matrix"),
+              ("values", "0 0 0 0 0.909804 0 0 0 0 0.309804 0 0 0 0 0.309804 0 0 0 0.25 0"),
+            ]
+          />
+          <feBlend
+            attrs=[("mode", "normal"), ("in2", "shape"), ("result", "effect2_innerShadow")]
+          />
         </filter>
         <filter
           id="filter2_i"
@@ -85,23 +129,39 @@ module ReScript = {
           y="55.6255"
           width="53.849"
           height="139.664"
-          filterUnits="userSpaceOnUse"
-          colorInterpolationFilters="sRGB">
-          <feFlood floodOpacity="0" result="BackgroundImageFix" />
-          <feBlend mode="normal" in_="SourceGraphic" in2="BackgroundImageFix" result="shape" />
+          attrs=[("filterUnits", "userSpaceOnUse"), ("color-interpolation-filters", "sRGB")]
+        >
+          <feFlood attrs=[("flood-opacity", "0"), ("result", "BackgroundImageFix")] />
+          <feBlend
+            attrs=[
+              ("mode", "normal"),
+              ("in", "SourceGraphic"),
+              ("in2", "BackgroundImageFix"),
+              ("result", "shape"),
+            ]
+          />
           <feColorMatrix
-            in_="SourceAlpha"
-            type_="matrix"
-            values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0"
-            result="hardAlpha"
+            attrs=[
+              ("in", "SourceAlpha"),
+              ("type", "matrix"),
+              ("values", "0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0"),
+              ("result", "hardAlpha"),
+            ]
           />
           <feOffset dx="-3.34959" dy="-5.02102" />
-          <feGaussianBlur stdDeviation="4.23998" />
-          <feComposite in2="hardAlpha" operator="arithmetic" k2="-1" k3="1" />
-          <feColorMatrix
-            type_="matrix" values="0 0 0 0 0.909804 0 0 0 0 0.309804 0 0 0 0 0.309804 0 0 0 0.25 0"
+          <feGaussianBlur attrs=[("stdDeviation", "4.23998")] />
+          <feComposite
+            attrs=[("in2", "hardAlpha"), ("operator", "arithmetic"), ("k2", "-1"), ("k3", "1")]
           />
-          <feBlend mode="normal" in2="shape" result="effect1_innerShadow" />
+          <feColorMatrix
+            attrs=[
+              ("type", "matrix"),
+              ("values", "0 0 0 0 0.909804 0 0 0 0 0.309804 0 0 0 0 0.309804 0 0 0 0.25 0"),
+            ]
+          />
+          <feBlend
+            attrs=[("mode", "normal"), ("in2", "shape"), ("result", "effect1_innerShadow")]
+          />
         </filter>
         <linearGradient
           id="paint0_linear"
@@ -109,7 +169,8 @@ module ReScript = {
           y1="0"
           x2="215.066"
           y2="241.846"
-          gradientUnits="userSpaceOnUse">
+          gradientUnits="userSpaceOnUse"
+        >
           <stop stopColor="#E84F4F" />
           <stop offset="0.408823" stopColor="#DB4646" />
           <stop offset="0.998911" stopColor="#CB3939" />
@@ -119,7 +180,7 @@ module ReScript = {
 }
 
 module GitHub = {
-  @react.component
+  @jsx.component
   let make = () =>
     <svg width="25" height="25" viewBox="0 0 98 96" xmlns="http://www.w3.org/2000/svg">
       <path
@@ -129,7 +190,7 @@ module GitHub = {
 }
 
 module X = {
-  @react.component
+  @jsx.component
   let make = () =>
     <svg width="25" height="25" viewBox="0 0 1200 1227">
       <path
@@ -139,7 +200,7 @@ module X = {
 }
 
 module Bluesky = {
-  @react.component
+  @jsx.component
   let make = () =>
     <svg width="25" height="25" viewBox="0 0 568 501">
       <path
