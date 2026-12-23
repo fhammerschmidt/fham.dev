@@ -1,6 +1,7 @@
 ---
 date: 2026-12-23
-title: I rewrote my blog instead of writing on it
+title: I rescripted my blog instead of writing on it
+slug: i-rescripted-my-blog-instead-of-writing-on-it
 aiDisclosure: true
 ---
 
