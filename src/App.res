@@ -11,6 +11,11 @@ Emotion.injectGlobal(`
   box-sizing: inherit;
 }
 
+::selection {
+  background-color: var(--primary-color);
+  color: var(--bg-color-dark);
+}
+
 html, body, #root {
   height: 100%;
   display: flex;

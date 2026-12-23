@@ -6,17 +6,15 @@ let class = Emotion.css`
 let watermark = Emotion.css`
   position: absolute;
   z-index: -1;
-  top: 16px;
-  right: max(24px, calc((100% - 800px) / 2));
-  width: clamp(120px, 30vw, 320px);
+  top: 24px;
+  right: calc(50% - 50vw + 24px);
+  width: min(220px, calc((100vw - 860px) / 2 - 48px));
   height: auto;
   color: var(--primary-color);
-  opacity: 0.045;
+  opacity: 0.18;
   pointer-events: none;
-  @media (max-width: 640px) {
-    right: 24px;
-    width: 120px;
-    opacity: 0.025;
+  @media (max-width: 1179px) {
+    display: none;
   }
 `
 
