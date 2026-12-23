@@ -12,3 +12,5 @@ It is still powered by [ReScript](https://rescript-lang.org/) and [Bun](https://
 This also leaves room for something I'd like to do: add actual, executable ReScript examples to my posts rather than just static code snippets. If I need client-side interactivity for those, I can add it without loading a playground on every page.
 
 So that's post number two. Let's see whether I can manage a third one without changing the tech stack first.
+
+*Agent-written, human-reviewed: this post was drafted by RESI, my AI assistant, and reviewed by me.*
