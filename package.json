@@ -4,7 +4,7 @@
   "homepage": "https://fham.dev",
   "scripts": {
     "build": "rescript build",
-    "start": "rescript build -w",
+    "start": "rescript watch --after-build \"bun run prerender\"",
     "clean": "rescript clean",
     "deploy": "gh-pages -d dist",
     "server": "bun run build && bun run prerender && bun scripts/serve.js",
