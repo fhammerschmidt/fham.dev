@@ -41,6 +41,15 @@ let jsonField = (value, name) =>
 let jsonString = (value, name) => jsonField(value, name)->Option.flatMap(JSON.Decode.string)
 
 describe("static Xote output", () => {
+  test("the versioned stylesheet matches the generated CSS bytes", () => {
+    let css = html("styles.css")
+    let filename = Stylesheet.filename(css)
+    expect(html(filename))->toBe(css)
+    expect(Stylesheet.filename("abc"))->toBe(
+      "styles-ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad.css",
+    )
+  })
+
   pagePaths->Array.forEach(path =>
     test(
       path ++ " has server-rendered layout, metadata and valid local references",
@@ -84,7 +93,7 @@ describe("static Xote output", () => {
             node =>
               tag(node, "link") &&
               attribute(node, "rel") == Some("stylesheet") &&
-              attribute(node, "href") == Some("/styles.css"),
+              attribute(node, "href") == Some("/" ++ Stylesheet.filename(html("styles.css"))),
           ),
         )->toBe(true)
         all->Array.forEach(
@@ -216,7 +225,7 @@ describe("static Xote output", () => {
             body: "<p>Escaped &lt;script&gt; &amp; text</p>",
           },
         ],
-      })
+      })("/styles.css")
       ->parse
       ->nodes
     expect(findTag(all, "title")->text)->toBe("A & B <title>")

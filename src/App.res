@@ -190,10 +190,21 @@ let content = (page: page) =>
 // JSON rule into the generated head without HTML-escaping it.
 let speculationRules = `<script type="speculationrules">{"prefetch":[{"where":{"and":[{"href_matches":["/","/blog","/blog/","/about","/about/","/blog/:slug/"]},{"not":{"selector_matches":"a[download], a[href*='#'], a[target]:not([target='_self'])"}}]},"eagerness":"moderate"}]}</script>`
 
-let render = page =>
-  "<!DOCTYPE html>" ++
-  SSR.renderToString(() =>
-    <html attrs=[("lang", "en")]>
+// Render each page body first so Emotion has collected its CSS before linking the stylesheet.
+let render = page => {
+  let body = SSR.renderToString(() =>
+    <body>
+      <div id="root">
+        <div class=Styles.wrapper>
+          <Header path=page.path />
+          <div> {content(page)} </div>
+        </div>
+        <Footer />
+      </div>
+    </body>
+  )
+  stylesheetHref => {
+    let head = SSR.renderToString(() =>
       <head>
         <title> {s(page.title)} </title>
         <meta attrs=[("charset", "UTF-8")] />
@@ -216,16 +227,9 @@ let render = page =>
         <link
           attrs=[("rel", "icon"), ("type", "image/svg+xml"), ("sizes", "any")] href="/favicon.svg"
         />
-        <link attrs=[("rel", "stylesheet")] href="/styles.css" />
+        <link attrs=[("rel", "stylesheet")] href=stylesheetHref />
       </head>
-      <body>
-        <div id="root">
-          <div class=Styles.wrapper>
-            <Header path=page.path />
-            <div> {content(page)} </div>
-          </div>
-          <Footer />
-        </div>
-      </body>
-    </html>
-  )->String.replace("</head>", speculationRules ++ "</head>")
+    )->String.replace("</head>", speculationRules ++ "</head>")
+    `<!DOCTYPE html><html lang="en">${head}${body}</html>`
+  }
+}
