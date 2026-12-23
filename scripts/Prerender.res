@@ -252,18 +252,21 @@ let prerender = () => {
     }
     item
   })
-  routes->Array.forEach(route =>
-    write(
-      route.file,
-      App.render({
-        path: route.path,
-        title: route.title,
-        canonical: route.canonical,
-        posts: pagePosts,
-      }),
-    )
-  )
-  write("styles.css", Styles.get())
+  let pages = routes->Array.map(route => (
+    route.file,
+    App.render({
+      path: route.path,
+      title: route.title,
+      canonical: route.canonical,
+      posts: pagePosts,
+    }),
+  ))
+  let css = Styles.get()
+  let filename = Stylesheet.filename(css)
+  write(filename, css)
+  // Keep the unversioned path for existing HTML cached before content hashing.
+  write("styles.css", css)
+  pages->Array.forEach(((file, render)) => write(file, render("/" ++ filename)))
   let locations =
     routes
     ->Array.map(route => "<url><loc>" ++ xml(route.canonical) ++ "</loc></url>")
