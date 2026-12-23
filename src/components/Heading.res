@@ -1,4 +1,4 @@
-let className = Emotion.css`
+let class = Emotion.css`
     margin: 20px 0;
     fontSize: 2.625rem;
     fontWeight: bold;
@@ -10,4 +10,4 @@ let className = Emotion.css`
 
 @jsx.component
 let make = (~text, ~level=2, ()) =>
-  <div class=className role="heading" attrs=[("aria-level", Int.toString(level))]> {text->s} </div>
+  <div class role="heading" attrs=[("aria-level", Int.toString(level))]> {text->s} </div>

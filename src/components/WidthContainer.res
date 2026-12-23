@@ -1,4 +1,4 @@
-let className = Emotion.css`
+let class = Emotion.css`
     width: 100%;
     margin: 0 auto;
     padding: 10px;
@@ -11,6 +11,4 @@ let className = Emotion.css`
   `
 
 @jsx.component
-let make = (~children) => {
-  <div class=className> {children} </div>
-}
+let make = (~children) => <div class> {children} </div>

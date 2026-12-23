@@ -1,4 +1,4 @@
-let className = Emotion.css`
+let class = Emotion.css`
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -7,4 +7,4 @@ let className = Emotion.css`
 `
 
 @jsx.component
-let make = (~children) => <div class=className> {children} </div>
+let make = (~children) => <div class> {children} </div>
