@@ -473,6 +473,15 @@ describe("multilingual static blog", () => {
             expect(scripts[0]->Option.flatMap(node => attribute(node, "type")))->toBe(
               Some("speculationrules"),
             )
+            let menu = all->findTag("header")->nodes->findTag("details")
+            let summary = menu->nodes->findTag("summary")
+            expect(attribute(menu, "open"))->toBe(None)
+            expect(summary->text)->toContain(Language.flag(language))
+            expect(summary->text)->toContain(Language.nativeName(language))
+            expect(attribute(summary, "aria-label")->Option.getOrThrow)->toContain(
+              Language.nativeName(language),
+            )
+            expect(menu->nodes->Array.filter(node => tag(node, "li")))->toHaveLength(6)
             Language.all->Array.forEach(
               other => {
                 let otherPath = Language.href(other, "/" ++ suffix)
@@ -483,7 +492,8 @@ describe("multilingual static blog", () => {
                   all->Array.some(
                     node =>
                       attribute(node, "lang") == Some(Language.tag(other)) &&
-                      text(node)->String.trim == Language.code(other) &&
+                      text(node)->String.includes(Language.flag(other)) &&
+                      text(node)->String.includes(Language.nativeName(other)) &&
                       attribute(node, "aria-label") == Some(Language.nativeName(other)) &&
                       attribute(node, "title") == Some(Language.nativeName(other)) && if (
                         other == language
@@ -503,6 +513,22 @@ describe("multilingual static blog", () => {
       },
     )
   )
+
+  test("the language disclosure only offers available counterpart pages", () => {
+    let rendered = (~alternates) =>
+      SSR.renderToString(() => <Header path=["blog", "partial"] language=Language.En alternates />)
+      ->parse
+      ->nodes
+    let english: Language.alternate = {language: En, path: "/blog/partial/"}
+    let german: Language.alternate = {language: De, path: "/de/blog/partial/"}
+    let partial = rendered(~alternates=[english, german])->findTag("details")->nodes
+    expect(partial->Array.filter(node => tag(node, "li")))->toHaveLength(2)
+    let links = partial->Array.filter(node => tag(node, "a"))
+    expect(links)->toHaveLength(1)
+    expect(links[0]->Option.flatMap(node => attribute(node, "href")))->toBe(Some(german.path))
+    expect(rendered(~alternates=[english])->Array.some(node => tag(node, "details")))->toBe(false)
+    expect(allNodes("404.html")->Array.some(node => tag(node, "details")))->toBe(false)
+  })
 
   test("translations keep exact article code and the authoritative compiler embed", () => {
     let enFirst = allNodes("blog/" ++ firstSlug ++ "/index.html")->findTag("article")

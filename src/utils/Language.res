@@ -15,7 +15,15 @@ let tag = language =>
   | PtBr => "pt-BR"
   }
 
-let code = language => tag(language)->String.toUpperCase
+let flag = language =>
+  switch language {
+  | En => "🇬🇧"
+  | De => "🇦🇹"
+  | Fr => "🇫🇷"
+  | Ko => "🇰🇷"
+  | Ja => "🇯🇵"
+  | PtBr => "🇧🇷"
+  }
 let nativeName = language =>
   switch language {
   | En => "English"
