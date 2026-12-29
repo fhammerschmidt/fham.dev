@@ -7,6 +7,7 @@ type metadata = {
   draft?: JSON.t,
   aiDisclosure?: JSON.t,
   aiTranslation?: JSON.t,
+  sourceRevision?: JSON.t,
   description?: JSON.t,
   playground?: JSON.t,
 }

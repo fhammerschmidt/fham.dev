@@ -169,7 +169,7 @@ module Styles = {
 type page = {
   path: array<string>,
   language: Language.t,
-  alternate: option<string>,
+  alternates: array<Language.alternate>,
   title: string,
   canonical: string,
   posts: array<Content.post>,
@@ -201,7 +201,7 @@ let render = page => {
     <body>
       <div id="root">
         <div class=Styles.wrapper>
-          <Header path=page.path language=page.language alternate=page.alternate />
+          <Header path=page.path language=page.language alternates=page.alternates />
           <div> {content(page)} </div>
         </div>
         <Footer language=page.language />
@@ -238,7 +238,7 @@ let render = page => {
         | None =>
           switch page.language {
           | En => <meta name="twitter:card" attrs=[("content", "summary_large_image")] />
-          | De =>
+          | De | Fr | Ko | Ja | PtBr =>
             View.fragment([
               <meta name="twitter:card" attrs=[("content", "summary_large_image")] />,
               <meta attrs=[("property", "og:title"), ("content", page.title)] />,
@@ -265,6 +265,10 @@ let render = page => {
                     page.language,
                     ~en="The interactive ReScript example and its generated JavaScript",
                     ~de="Das interaktive ReScript-Beispiel und das daraus erzeugte JavaScript",
+                    ~fr="L’exemple ReScript interactif et le JavaScript généré",
+                    ~ko="상호작용형 ReScript 예제와 생성된 JavaScript",
+                    ~ja="インタラクティブな ReScript の例と生成された JavaScript",
+                    ~ptBr="O exemplo interativo de ReScript e o JavaScript gerado",
                   ),
                 ),
               ]
@@ -279,37 +283,42 @@ let render = page => {
         }}
         <meta attrs=[("property", "og:type"), ("content", "website")] />
         <link attrs=[("rel", "canonical")] href=page.canonical />
-        {switch page.alternate {
-        | None => View.empty()
-        | Some(path) => {
-            let alternate = Language.siteUrl ++ path
-            let english = page.language == En ? page.canonical : alternate
-            View.fragment([
-              <link
-                attrs=[("rel", "alternate"), ("hreflang", Language.tag(page.language))]
-                href=page.canonical
-              />,
+        {if page.alternates->Array.length > 1 {
+          let links =
+            page.alternates->Array.map(alternate =>
               <link
                 attrs=[
                   ("rel", "alternate"),
-                  ("hreflang", Language.tag(Language.other(page.language))),
+                  ("hreflang", Language.tag(alternate.Language.language)),
                 ]
-                href=alternate
+                href={Language.siteUrl ++ alternate.path}
+              />
+            )
+          let defaultLink = switch page.alternates->Array.find(alternate =>
+            alternate.language === En
+          ) {
+          | Some(english) => [
+              <link
+                attrs=[("rel", "alternate"), ("hreflang", "x-default")]
+                href={Language.siteUrl ++ english.path}
               />,
-              <link attrs=[("rel", "alternate"), ("hreflang", "x-default")] href=english />,
-            ])
+            ]
+          | None => []
           }
+          View.fragment([...links, ...defaultLink])
+        } else {
+          View.empty()
         }}
-        {switch page.language {
-        | En => View.empty()
-        | De =>
+        {if page.language === En {
+          View.empty()
+        } else {
           <link
             attrs=[
               ("rel", "alternate"),
               ("type", "application/rss+xml"),
-              ("title", "fham.dev – Deutsch"),
+              ("title", "fham.dev – " ++ Language.nativeName(page.language)),
             ]
-            href="/de/api/blog/feeds/desc/feed.xml"
+            href={Language.href(page.language, "/api/blog/feeds/desc/feed.xml")}
           />
         }}
         <link
