@@ -11,8 +11,6 @@ type item = {
   additionalTextEdits?: array<textEdit>,
 }
 type result = {range: range, items: array<item>}
-type request = {id: int, source: string, position: position}
-type response = {id: int, result?: result, error?: string}
 type candidate = {label: string, detail: string, text: string}
 
 let positionAt = (source, offset) => {

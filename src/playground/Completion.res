@@ -1,7 +1,5 @@
 open PlaygroundAnalysis
 
-type worker
-type messageEvent = {data: response}
 type snapshot = {source: string, cursor: int}
 type suggestions = {
   snapshot: snapshot,
@@ -11,11 +9,6 @@ type suggestions = {
 }
 type menu = Closed | Loading | Suggestions(suggestions) | Failed(string)
 
-@new external makeWorker: string => worker = "Worker"
-@set external setMessageHandler: (worker, messageEvent => unit) => unit = "onmessage"
-@set external setErrorHandler: (worker, Dom.event => unit) => unit = "onerror"
-@send external postMessage: (worker, request) => unit = "postMessage"
-@send external terminate: worker => unit = "terminate"
 @get external selectionStart: Dom.element => int = "selectionStart"
 @get external selectionEnd: Dom.element => int = "selectionEnd"
 @send external focus: Dom.element => unit = "focus"
@@ -47,16 +40,10 @@ type controller = {
 
 let sameSnapshot = (a: snapshot, b: snapshot) => a.source === b.source && a.cursor === b.cursor
 
-let make = (~editor, ~source, ~workerPath, ~syncEditor) => {
+let make = (~editor, ~source, ~complete, ~syncEditor) => {
   let menu = Signal.make(Closed)
-  let worker = ref(None)
   let requestId = ref(0)
   let timer = ref(None)
-  let responseTimer = ref(None)
-  let clearResponseTimer = () => {
-    responseTimer.contents->Option.forEach(clearTimeout)
-    responseTimer := None
-  }
   let setMenu = next => {
     Signal.set(menu, next)
     View.Ref.peek(editor)->Option.forEach(element => {
@@ -84,7 +71,6 @@ let make = (~editor, ~source, ~workerPath, ~syncEditor) => {
     requestId := requestId.contents + 1
     timer.contents->Option.forEach(clearTimeout)
     timer := None
-    clearResponseTimer()
     setMenu(Closed)
   }
   let current = () =>
@@ -99,72 +85,50 @@ let make = (~editor, ~source, ~workerPath, ~syncEditor) => {
   let request = () => {
     close()
     View.Ref.peek(editor)->Option.forEach(focus)
-    switch (current(), workerPath) {
-    | (Some(snapshot), Some(path)) =>
+    switch current() {
+    | Some(snapshot) =>
       let id = requestId.contents
       setMenu(Loading)
-      try {
-        let instance = switch worker.contents {
-        | Some(instance) => instance
-        | None =>
-          let instance = makeWorker(path)
-          worker := Some(instance)
-          instance->setErrorHandler(_ => {
-            clearResponseTimer()
-            instance->terminate
-            worker := None
-            switch Signal.peek(menu) {
-            | Closed => ()
-            | _ =>
-              setMenu(
-                Failed("Preview analysis unavailable. Try again or use the released playground."),
-              )
-            }
-          })
-          instance
+      let isCurrent = () =>
+        if requestId.contents !== id {
+          false
+        } else if current()->Option.mapOr(false, current => sameSnapshot(current, snapshot)) {
+          true
+        } else {
+          close()
+          false
         }
-        instance->setMessageHandler(event => {
-          let response = event.data
-          if (
-            response.id === id &&
-            requestId.contents === id &&
-            current()->Option.mapOr(false, current => sameSnapshot(current, snapshot))
-          ) {
-            clearResponseTimer()
-            switch (response.error, response.result) {
-            | (Some(message), _) =>
-              instance->terminate
-              worker := None
-              setMenu(Failed(message ++ " — try again or use the released playground."))
-            | (_, Some(result)) =>
+      let run = async () => {
+        try {
+          let result = await complete(snapshot.source, positionAt(snapshot.source, snapshot.cursor))
+          if isCurrent() {
+            switch result {
+            | Some(result) =>
               let candidates = result.items->Array.filterMap(candidate)
               if candidates->Array.length === 0 {
                 setMenu(Failed("No completions here."))
               } else {
                 setMenu(Suggestions({snapshot, range: result.range, candidates, selected: None}))
               }
-            | _ => setMenu(Failed("No completions here."))
+            | None => setMenu(Failed("No completions here."))
             }
           }
-        })
-        responseTimer := Some(setTimeout(() => {
-              if requestId.contents === id {
-                instance->terminate
-                worker := None
-                setMenu(Failed("Analysis timed out. Try again or use the released playground."))
-              }
-            }, 30000))
-        instance->postMessage({
-          id,
-          source: snapshot.source,
-          position: positionAt(snapshot.source, snapshot.cursor),
-        })
-      } catch {
-      | _ => setMenu(Failed("Preview analysis unavailable. Try the released playground."))
+        } catch {
+        | JsExn(error) =>
+          if isCurrent() {
+            setMenu(Failed(error->JsExn.message->Option.getOr("Preview analysis unavailable")))
+          }
+        | _ =>
+          if isCurrent() {
+            setMenu(Failed("Preview analysis unavailable. Try the released playground."))
+          }
+        }
       }
-    | _ => ()
+      run()->Promise.ignore
+    | None => ()
     }
   }
+
   let apply = (suggestions, index) => {
     switch (current(), suggestions.candidates[index]) {
     | (Some(snapshot), Some(candidate)) if sameSnapshot(snapshot, suggestions.snapshot) =>
@@ -227,6 +191,10 @@ let make = (~editor, ~source, ~workerPath, ~syncEditor) => {
         key === "Enter" ||
         key === "ArrowLeft" ||
         key === "ArrowRight" ||
+        key === "ArrowUp" ||
+        key === "ArrowDown" ||
+        key === "PageUp" ||
+        key === "PageDown" ||
         key === "Home" ||
         key === "End" =>
         close()
@@ -247,10 +215,7 @@ let make = (~editor, ~source, ~workerPath, ~syncEditor) => {
     | _ => ()
     }
   }
-  View.onCleanup(() => {
-    close()
-    worker.contents->Option.forEach(terminate)
-  })
+  View.onCleanup(close)
   let view =
     <div class="completion-popup">
       {View.tracked(() =>

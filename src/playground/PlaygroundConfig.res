@@ -33,12 +33,16 @@ let compilerRoot = version =>
   | _ => "https://rescript-lang.pages.dev/playground-bundles/" ++ versionId(version)
   }
 
-let libraries = version =>
-  switch version {
-  | Alpha | Preview => [
-      "compiler-builtins/cmij.js",
-      "@rescript/react/cmij.js",
-      "@rescript/react-dom/cmij.js",
-    ]
-  | Stable => ["compiler-builtins/cmij.js", "@rescript/react/cmij.js"]
+let libraries = (~react, version) =>
+  if react {
+    switch version {
+    | Alpha | Preview => [
+        "compiler-builtins/cmij.js",
+        "@rescript/react/cmij.js",
+        "@rescript/react-dom/cmij.js",
+      ]
+    | Stable => ["compiler-builtins/cmij.js", "@rescript/react/cmij.js"]
+    }
+  } else {
+    ["compiler-builtins/cmij.js"]
   }

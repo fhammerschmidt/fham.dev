@@ -58,10 +58,51 @@ let highlight = code =>
 type state =
   Loading | Unavailable(string) | Compiling | Compiled(string, array<string>) | Failed(string)
 
+type compiler = Released(PlaygroundCompiler.compiler) | Preview(PreviewClient.t)
+
+let load = async (~version, ~workerPath, ~react) =>
+  switch version {
+  | PlaygroundConfig.Preview =>
+    let path = workerPath->Option.getOrThrow(~message="Preview worker unavailable")
+    let client = PreviewClient.make(path)
+    try {
+      switch await client.request(Initialize(react)) {
+      | Initialized => Preview(client)
+      | _ => panic("Unexpected preview response")
+      }
+    } catch {
+    | error =>
+      client.dispose()
+      throw(error)
+    }
+  | version => Released(await PlaygroundCompiler.load(~react, version))
+  }
+
+let compile = async (compiler, source) =>
+  switch compiler {
+  | Released(compiler) => PlaygroundCompiler.compile(compiler, source)
+  | Preview(client) =>
+    switch await client.request(Compile(source)) {
+    | PreviewClient.Compiled(result) => result
+    | _ => panic("Unexpected preview response")
+    }
+  }
+
+let format = async (compiler, source) =>
+  switch compiler {
+  | Released(compiler) => PlaygroundCompiler.format(compiler, source)
+  | Preview(client) =>
+    switch await client.request(Format(source)) {
+    | Formatted(result) => result
+    | _ => panic("Unexpected preview response")
+    }
+  }
+
 module App = {
   @jsx.component
   let make = () => {
     let (initial, selectedVersion) = PlaygroundLink.read(search)
+    let react = PlaygroundLink.reactEnabled(search)
     let preview = pathname->String.includes("/preview/")
     let version = preview ? PlaygroundConfig.Preview : selectedVersion
     let source = Signal.make(initial)
@@ -89,19 +130,51 @@ module App = {
     })
     let compiler = Signal.make(None)
     let embedded = pathname->String.includes("/embed")
+    let workerPath = if preview {
+      document
+      ->getElementById("app")
+      ->Option.flatMap(element => element->getAttribute("data-analysis-worker"))
+    } else {
+      None
+    }
 
     Effect.run(() => {
-      let load = async () => {
+      let active = ref(true)
+      let run = async () => {
         try {
-          Signal.set(compiler, Some(await PlaygroundCompiler.load(version)))
+          let instance = await load(~version, ~workerPath, ~react)
+          if active.contents {
+            Signal.set(compiler, Some(instance))
+          } else {
+            switch instance {
+            | Preview(client) => client.dispose()
+            | _ => ()
+            }
+          }
         } catch {
         | JsExn(error) =>
-          Signal.set(state, Unavailable(error->JsExn.message->Option.getOr("Compiler unavailable")))
-        | _ => Signal.set(state, Unavailable("Compiler unavailable. Try again."))
+          if active.contents {
+            Signal.set(
+              state,
+              Unavailable(error->JsExn.message->Option.getOr("Compiler unavailable")),
+            )
+          }
+        | _ =>
+          if active.contents {
+            Signal.set(state, Unavailable("Compiler unavailable. Try again."))
+          }
         }
       }
-      load()->Promise.ignore
-      None
+      run()->Promise.ignore
+      Some(
+        () => {
+          active := false
+          switch Signal.peek(compiler) {
+          | Some(Preview(client)) => client.dispose()
+          | _ => ()
+          }
+        },
+      )
     })
 
     Effect.run(() => {
@@ -110,67 +183,102 @@ module App = {
       | None => None
       | Some(compiler) =>
         Signal.set(state, Compiling)
+        let active = ref(true)
         let timer = setTimeout(() => {
-          try {
-            switch PlaygroundCompiler.compile(compiler, text) {
-            | Ok((code, warnings)) => Signal.set(state, Compiled(code, warnings))
-            | Error(message) =>
-              Signal.set(state, Failed(message === "" ? "Compilation failed" : message))
+          let run = async () => {
+            try {
+              let result = await compile(compiler, text)
+              if active.contents {
+                switch result {
+                | Ok((code, warnings)) => Signal.set(state, Compiled(code, warnings))
+                | Error(message) =>
+                  Signal.set(state, Failed(message === "" ? "Compilation failed" : message))
+                }
+              }
+            } catch {
+            | JsExn(error) =>
+              if active.contents {
+                Signal.set(state, Failed(error->JsExn.message->Option.getOr("Compilation failed")))
+              }
+            | _ =>
+              if active.contents {
+                Signal.set(state, Failed("Compilation failed"))
+              }
             }
-          } catch {
-          | JsExn(error) =>
-            Signal.set(state, Failed(error->JsExn.message->Option.getOr("Compilation failed")))
-          | _ => Signal.set(state, Failed("Compilation failed"))
           }
+          run()->Promise.ignore
         }, 180)
-        Some(() => clearTimeout(timer))
+        Some(
+          () => {
+            active := false
+            clearTimeout(timer)
+          },
+        )
       }
     })
 
-    let format = () => {
+    let formatSource = () => {
       switch Signal.peek(compiler) {
       | None => ()
       | Some(compiler) =>
         let sourceText = Signal.peek(source)
-        try {
-          switch PlaygroundCompiler.format(compiler, sourceText) {
-          | Ok(formatted) if formatted->String.length > PlaygroundLink.limit =>
-            Signal.set(state, Failed("Formatted source exceeds the share link limit."))
-          | Ok(formatted) =>
-            let selection =
-              View.Ref.peek(editor)->Option.map(element => (
-                element,
-                element->selectionStart,
-                element->selectionEnd,
-              ))
-            Signal.set(source, formatted)
-            requestAnimationFrame(() => {
-              switch selection {
-              | Some((element, start, end)) =>
-                let length = formatted->String.length
-                element->focus
-                element->setSelectionRange(min(start, length), min(end, length))
-                syncEditor()
-              | None => ()
+        let run = async () => {
+          try {
+            let result = await format(compiler, sourceText)
+
+            // Do not overwrite text the user entered while the preview worker was busy.
+            if Signal.peek(source) === sourceText {
+              switch result {
+              | Ok(formatted) if formatted->String.length > PlaygroundLink.limit =>
+                Signal.set(state, Failed("Formatted source exceeds the share link limit."))
+              | Ok(formatted) =>
+                let selection =
+                  View.Ref.peek(editor)->Option.map(element => (
+                    element,
+                    element->selectionStart,
+                    element->selectionEnd,
+                  ))
+                Signal.set(source, formatted)
+                requestAnimationFrame(() => {
+                  switch selection {
+                  | Some((element, start, end)) =>
+                    let length = formatted->String.length
+                    element->focus
+                    element->setSelectionRange(min(start, length), min(end, length))
+                    syncEditor()
+                  | None => ()
+                  }
+                })->ignore
+              | Error(message) =>
+                Signal.set(state, Failed(message === "" ? "Formatting failed" : message))
               }
-            })->ignore
-          | Error(message) =>
-            Signal.set(state, Failed(message === "" ? "Formatting failed" : message))
+            }
+          } catch {
+          | JsExn(error) =>
+            if Signal.peek(source) === sourceText {
+              Signal.set(state, Failed(error->JsExn.message->Option.getOr("Formatting failed")))
+            }
+          | _ =>
+            if Signal.peek(source) === sourceText {
+              Signal.set(state, Failed("Formatting failed"))
+            }
           }
-        } catch {
-        | JsExn(error) =>
-          Signal.set(state, Failed(error->JsExn.message->Option.getOr("Formatting failed")))
-        | _ => Signal.set(state, Failed("Formatting failed"))
         }
+        run()->Promise.ignore
       }
     }
 
     let completion = if preview {
-      let workerPath =
-        document
-        ->getElementById("app")
-        ->Option.flatMap(element => element->getAttribute("data-analysis-worker"))
-      Some(Completion.make(~editor, ~source, ~workerPath, ~syncEditor))
+      let complete = async (source, position) =>
+        switch Signal.peek(compiler) {
+        | Some(Preview(client)) =>
+          switch await client.request(Complete(source, position)) {
+          | Completions(result) => result
+          | _ => panic("Unexpected preview response")
+          }
+        | _ => panic("Preview compiler unavailable. Try the released playground.")
+        }
+      Some(Completion.make(~editor, ~source, ~complete, ~syncEditor))
     } else {
       None
     }
@@ -178,7 +286,7 @@ module App = {
     <main class={preview ? "playground preview" : "playground"}>
       <header class="topbar">
         <div class="brand">
-          <span class="mark"> {s("f→")} </span>
+          <PipeMark class="mark" />
           {s(preview ? "ReScript Preview" : "ReScript Playground")}
         </div>
         <a
@@ -189,6 +297,7 @@ module App = {
             PlaygroundLink.href(
               ~path=preview || embedded ? "/playground/" : "/playground/embed/",
               ~source=Signal.get(source),
+              ~react,
               ~version=preview ? PlaygroundConfig.Alpha : version,
             )}
         >
@@ -204,6 +313,7 @@ module App = {
               <button
                 class="format"
                 title="Code completion (Ctrl+Space)"
+                disabled={() => Signal.get(compiler)->Option.isNone}
                 onClick={_ => completion.request()}
               >
                 {s("Complete")}
@@ -213,9 +323,30 @@ module App = {
             <button
               class="format"
               disabled={() => Signal.get(compiler)->Option.isNone}
-              onClick={_ => format()}
+              onClick={_ => formatSource()}
             >
               {s("Format")}
+            </button>
+            <button
+              class="react-toggle"
+              ariaLabel="React bindings"
+              attrs=[
+                ("aria-pressed", Bool.toString(react)),
+                ("title", "Load optional React and ReactDOM bindings (no JavaScript execution)"),
+              ]
+              onClick={_ =>
+                PlaygroundLink.href(
+                  ~path=preview
+                    ? "/playground/preview/"
+                    : embedded
+                    ? "/playground/embed/"
+                    : "/playground/",
+                  ~source=Signal.peek(source),
+                  ~react=!react,
+                  ~version,
+                )->navigate}
+            >
+              {s(react ? "React ✓" : "React +")}
             </button>
             <select
               class="version"
@@ -227,6 +358,7 @@ module App = {
                   PlaygroundLink.href(
                     ~path=embedded ? "/playground/embed/" : "/playground/",
                     ~source=Signal.peek(source),
+                    ~react,
                     ~version=next,
                   )->navigate
                 }
@@ -316,6 +448,8 @@ module App = {
                 <span class="warning"> {s(warnings->Array.join("\n\n") ++ "\n\n")} </span>,
                 highlight(code),
               ])
+            | Failed(message) if !react && message->String.includes("React") =>
+              s(message ++ "\n\nReact bindings are optional. Press React + to enable them.")
             | Failed(message) | Unavailable(message) => s(message)
             | Loading | Compiling => s("Waiting for compilation…")
             }
@@ -325,7 +459,7 @@ module App = {
       <footer>
         {s(
           preview
-            ? "Experimental PR compiler · Complete or Ctrl+Space, ↑/↓ then Tab · Standard library only · No JS execution"
+            ? "Experimental PR compiler · Complete or Ctrl+Space, ↑/↓ then Tab · No JS execution"
             : "Compiled locally in your browser. Generated JavaScript is never executed.",
         )}
       </footer>
