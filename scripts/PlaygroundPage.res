@@ -14,7 +14,7 @@ module Bun = {
 
 // Xote uses the constant `display: contents` attribute for fragment containers.
 // Permit that exact style hash; executable inline scripts remain forbidden.
-let render = (~embedded, ~script, ~stylesheet, ~worker=?, ()) => {
+let render = (~embedded, ~script, ~stylesheet, ~worker=?) => {
   let preview = worker->Option.isSome
   let canonical = preview ? "https://fham.dev/playground/preview/" : "https://fham.dev/playground/"
   let player = "https://fham.dev/playground/embed/"
@@ -105,11 +105,11 @@ let build = async () => {
   BuildFs.mkdir("dist/playground/preview", {recursive: true})
   BuildFs.writeFile(
     "dist/playground/preview/index.html",
-    render(~embedded=false, ~script, ~stylesheet, ~worker, ()),
+    render(~embedded=false, ~script, ~stylesheet, ~worker),
   )
-  BuildFs.writeFile("dist/playground/index.html", render(~embedded=false, ~script, ~stylesheet, ()))
+  BuildFs.writeFile("dist/playground/index.html", render(~embedded=false, ~script, ~stylesheet))
   BuildFs.writeFile(
     "dist/playground/embed/index.html",
-    render(~embedded=true, ~script, ~stylesheet, ()),
+    render(~embedded=true, ~script, ~stylesheet),
   )
 }
