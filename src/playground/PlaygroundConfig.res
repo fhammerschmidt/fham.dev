@@ -1,5 +1,7 @@
 type version = Alpha | Stable
 
+let versions = [Alpha, Stable]
+
 let versionId = version =>
   switch version {
   | Alpha => "v13.0.0-alpha.8"

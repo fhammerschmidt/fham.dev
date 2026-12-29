@@ -1,5 +1,6 @@
 @val external search: string = "window.location.search"
 @val external pathname: string = "window.location.pathname"
+@val @scope(("window", "location")) external navigate: string => unit = "assign"
 @val external setTimeout: (unit => unit, int) => int = "setTimeout"
 @val external clearTimeout: int => unit = "clearTimeout"
 type target = {value: string}
@@ -75,10 +76,6 @@ module App = {
       }
     })
     let compiler = Signal.make(None)
-    let otherVersion = switch version {
-    | Alpha => PlaygroundConfig.Stable
-    | Stable => PlaygroundConfig.Alpha
-    }
     let embedded = pathname->String.includes("/embed")
 
     Effect.run(() => {
@@ -141,22 +138,29 @@ module App = {
       <section class="panel source-panel">
         <div class="panel-heading">
           <label for_="source"> {s("ReScript")} </label>
-          <a
+          <select
             class="version"
-            href={() =>
-              PlaygroundLink.href(
-                ~path=if embedded {
-                  "/playground/embed/"
-                } else {
-                  "/playground/"
-                },
-                ~source=Signal.get(source),
-                ~version=otherVersion,
-              )}
-            title="Switch compiler version"
+            ariaLabel="Compiler version"
+            onChange={event => {
+              let next = PlaygroundConfig.parseVersion(Some((event->eventTarget).value))
+              if next !== version {
+                PlaygroundLink.href(
+                  ~path=embedded ? "/playground/embed/" : "/playground/",
+                  ~source=Signal.peek(source),
+                  ~version=next,
+                )->navigate
+              }
+            }}
           >
-            {s(PlaygroundConfig.versionId(version)->String.slice(~start=1))}
-          </a>
+            {View.fragment(
+              PlaygroundConfig.versions->Array.map(candidate => {
+                let id = PlaygroundConfig.versionId(candidate)
+                <option value=id attrs={candidate === version ? [("selected", "")] : []}>
+                  {s(id->String.slice(~start=1))}
+                </option>
+              }),
+            )}
+          </select>
         </div>
         <div class="source-editor">
           <pre class="source-highlight" ref=overlay ariaHidden=true>

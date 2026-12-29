@@ -6,12 +6,14 @@ body { margin: 0; background: var(--page); color: var(--ink); }
 .topbar, .panel-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .brand { font-weight: 650; font-size: 15px; white-space: nowrap; }
 .mark { color: var(--accent); font-family: Menlo, monospace; font-weight: 800; font-size: 19px; margin-right: 5px; }
-.open-link, .version { color: var(--ink); text-decoration-color: var(--accent); text-underline-offset: 3px; white-space: nowrap; }
-.open-link:hover, .version:hover { color: var(--accent); }
+.open-link { color: var(--ink); text-decoration-color: var(--accent); text-underline-offset: 3px; white-space: nowrap; }
+.open-link:hover { color: var(--accent); }
 .panel { overflow: hidden; min-height: 0; display: grid; grid-template-rows: auto minmax(0, 1fr); border: 1px solid var(--line); border-radius: 6px; background: var(--panel); }
 .panel-heading { padding: 5px 9px; background: var(--page); border-bottom: 1px solid var(--line); font-weight: 600; }
 .panel-heading h2 { font: inherit; margin: 0; }
-.version, .status { color: var(--muted); font-size: 11px; font-weight: 500; }
+.status { color: var(--muted); font-size: 11px; font-weight: 500; }
+.version { color: var(--ink); background: var(--page); border: 1px solid var(--line); border-radius: 4px; font: 500 11px/1.35 system-ui, sans-serif; padding: 2px 4px; max-width: 100%; cursor: pointer; }
+.version:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 textarea, pre { margin: 0; font: 12px/1.55 Menlo, Consolas, monospace; padding: 9px; min-height: 0; width: 100%; color: var(--ink); background: transparent; overflow: auto; tab-size: 2; }
 textarea { border: 0; resize: none; outline-offset: -2px; }
 textarea:focus-visible { outline: 2px solid var(--accent); }

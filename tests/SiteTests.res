@@ -296,6 +296,15 @@ describe("compiler-only playground", () => {
     let (invalidSource, _) = PlaygroundLink.read("?code=b:%25")
     expect(invalidSource)->toBe(PlaygroundConfig.source)
     expect(PlaygroundConfig.versionId(Alpha))->toBe("v13.0.0-alpha.8")
+    expect(PlaygroundConfig.versions->Array.map(PlaygroundConfig.versionId)->Array.join(","))->toBe(
+      "v13.0.0-alpha.8,v12.3.1",
+    )
+    PlaygroundConfig.versions->Array.forEach(
+      version =>
+        expect(PlaygroundConfig.parseVersion(Some(PlaygroundConfig.versionId(version))))->toBe(
+          version,
+        ),
+    )
   })
 })
 
@@ -451,7 +460,9 @@ describe("bilingual static blog", () => {
               tag(node, "a") &&
               attribute(node, "hreflang") == Some("de") &&
               attribute(node, "href") == Some("/de/" ++ suffix) &&
-              text(node)->String.includes("Deutsch"),
+              text(node)->String.trim == "DE" &&
+              attribute(node, "aria-label") == Some("Deutsch") &&
+              attribute(node, "title") == Some("Deutsch"),
           ),
         )->toBe(true)
         expect(
@@ -460,7 +471,9 @@ describe("bilingual static blog", () => {
               tag(node, "a") &&
               attribute(node, "hreflang") == Some("en") &&
               attribute(node, "href") == Some("/" ++ suffix) &&
-              text(node)->String.includes("English"),
+              text(node)->String.trim == "EN" &&
+              attribute(node, "aria-label") == Some("English") &&
+              attribute(node, "title") == Some("English"),
           ),
         )->toBe(true)
       },
