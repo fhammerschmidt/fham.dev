@@ -4,8 +4,8 @@
 body { margin: 0; background: var(--page); color: var(--ink); }
 .playground { display: grid; grid-template-rows: auto minmax(0, .9fr) minmax(0, 1.1fr) auto; gap: 8px; padding: 12px; height: 100dvh; max-width: 900px; margin: auto; }
 .topbar, .panel-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.brand { font-weight: 650; font-size: 15px; white-space: nowrap; }
-.mark { color: var(--accent); font-family: Menlo, monospace; font-weight: 800; font-size: 19px; margin-right: 5px; }
+.brand { display: flex; align-items: center; gap: 5px; font-weight: 650; font-size: 15px; white-space: nowrap; }
+.mark { color: var(--accent); width: 24px; height: 24px; flex: none; }
 .open-link { color: var(--ink); text-decoration-color: var(--accent); text-underline-offset: 3px; white-space: nowrap; }
 .open-link:hover { color: var(--accent); }
 .panel { overflow: hidden; min-height: 0; display: grid; grid-template-rows: auto minmax(0, 1fr); border: 1px solid var(--line); border-radius: 6px; background: var(--panel); }
@@ -24,7 +24,7 @@ textarea:focus-visible { outline: 2px solid var(--accent); }
 .error { color: var(--accent); }
 footer { color: var(--muted); font-size: 10px; text-align: center; }
 @media (min-width: 760px) { .playground { grid-template-columns: repeat(2, minmax(0,1fr)); grid-template-rows: auto minmax(0,1fr) auto; } .topbar, footer { grid-column: 1 / -1; } }
-@media (max-width: 360px) { .playground { padding: 7px; gap: 6px; } .brand { font-size: 13px; } .mark { font-size: 16px; } }
+@media (max-width: 360px) { .playground { padding: 7px; gap: 6px; } .brand { font-size: 13px; } .mark { width: 20px; height: 20px; } }
 .comment { color: var(--muted); }
 .keyword { color: #b73546; font-weight: 600; }
 .string { color: #15663d; }
