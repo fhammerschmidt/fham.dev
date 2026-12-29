@@ -11,7 +11,7 @@ module Styles = {
     column-gap: 12px;
     color: inherit;
     padding: 20px;
-    @media (max-width: 600px) {
+    @media (max-width: 700px) {
       justify-content: center;
       row-gap: 6px;
     }
@@ -54,7 +54,7 @@ module Styles = {
         animation: ${releaseHead} 1150ms linear both;
       }
     }
-    @media (max-width: 600px) {
+    @media (max-width: 700px) {
       flex: 0 0 100%;
       justify-content: center;
       text-align: center;
@@ -107,13 +107,63 @@ module Styles = {
     :hover {${activeLink}}
   `
   let languages = css`
-    display: flex;
-    gap: 6px;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: center;
+    position: relative;
     font-size: 0.9rem;
-    a { color: var(--primary-color); text-underline-offset: 3px; }
+    summary {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      cursor: pointer;
+      padding: 8px 10px;
+      border: 1px solid color-mix(in srgb, currentColor 25%, transparent);
+      border-radius: 6px;
+      list-style: none;
+      white-space: nowrap;
+    }
+    summary::-webkit-details-marker { display: none; }
+    summary::after {
+      content: "";
+      width: 7px;
+      height: 7px;
+      border: solid currentColor;
+      border-width: 0 1px 1px 0;
+      transform: translateY(-2px) rotate(45deg);
+    }
+    &[open] summary::after { transform: translateY(2px) rotate(225deg); }
+    ul {
+      position: absolute;
+      z-index: 10;
+      inset-inline-end: 0;
+      top: calc(100% + 6px);
+      min-width: 100%;
+      width: max-content;
+      max-width: calc(100vw - 40px);
+      list-style: none;
+      margin: 0;
+      padding: 4px;
+      border: 1px solid color-mix(in srgb, currentColor 25%, transparent);
+      border-radius: 6px;
+      background: var(--bg-color-light);
+      box-shadow: 0 6px 20px rgb(0 0 0 / 15%);
+      @media (prefers-color-scheme: dark) { background: var(--bg-color-dark); }
+    }
+    li > a, li > span {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 10px;
+      border-radius: 4px;
+      color: inherit;
+      text-decoration: none;
+    }
+    li > a:hover { background: color-mix(in srgb, currentColor 8%, transparent); }
+    [aria-current="page"] { font-weight: bold; color: var(--primary-color); }
+    summary:focus-visible, a:focus-visible { outline: 2px solid currentColor; }
+  `
+  let flag = css`
+    font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
+    font-size: 1.15em;
+    line-height: 1;
   `
   let slash = css`         
     font-size: 2rem;
@@ -169,30 +219,43 @@ let make = (
         ~ja="言語",
         ~ptBr="Idioma",
       )
-      <nav class=Styles.languages ariaLabel=label>
-        {View.fragment(
-          alternates->Array.mapWithIndex((alternate, index) => {
-            let locale = alternate.Language.language
-            let name = Language.nativeName(locale)
-            let code = Language.code(locale)
-            let tag = Language.tag(locale)
-            let item = if locale === language {
-              <span ariaLabel=name title=name attrs=[("lang", tag), ("aria-current", "page")]>
-                {s(code)}
-              </span>
-            } else {
-              <a
-                href=alternate.path
-                ariaLabel=name
-                title=name
-                attrs=[("lang", tag), ("hreflang", tag)]
-              >
-                {s(code)}
-              </a>
-            }
-            index === 0 ? item : View.fragment([<span ariaHidden=true> {s("|")} </span>, item])
-          }),
-        )}
+      let selectedName = Language.nativeName(language)
+      <nav ariaLabel=label>
+        <details class=Styles.languages>
+          <summary ariaLabel={label ++ ": " ++ selectedName}>
+            <span class=Styles.flag ariaHidden=true> {s(Language.flag(language))} </span>
+            <span attrs=[("lang", Language.tag(language))]> {s(selectedName)} </span>
+          </summary>
+          <ul>
+            {View.fragment(
+              alternates->Array.map(alternate => {
+                let locale = alternate.Language.language
+                let name = Language.nativeName(locale)
+                let tag = Language.tag(locale)
+                let flag =
+                  <span class=Styles.flag ariaHidden=true> {s(Language.flag(locale))} </span>
+                <li>
+                  {if locale === language {
+                    <span ariaLabel=name title=name attrs=[("lang", tag), ("aria-current", "page")]>
+                      {flag}
+                      {s(name)}
+                    </span>
+                  } else {
+                    <a
+                      href=alternate.path
+                      ariaLabel=name
+                      title=name
+                      attrs=[("lang", tag), ("hreflang", tag)]
+                    >
+                      {flag}
+                      {s(name)}
+                    </a>
+                  }}
+                </li>
+              }),
+            )}
+          </ul>
+        </details>
       </nav>
     } else {
       View.empty()
