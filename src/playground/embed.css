@@ -61,3 +61,15 @@ footer { color: var(--muted); font-size: 10px; text-align: center; }
   .source-highlight { display: none; }
   .source-editor > textarea { color: CanvasText; -webkit-text-fill-color: CanvasText; }
 }
+
+/* The experimental completion panel is present only on the explicit preview route. */
+.preview .source-editor { position: relative; }
+.preview .completion-popup { position: absolute; z-index: 1; left: 8px; right: 12px; bottom: 6px; max-height: 85%; overflow: auto; }
+.preview #completion-list, .preview .completion-hint { background: var(--page); border: 1px solid var(--line); border-radius: 5px; box-shadow: 0 3px 8px #0003; }
+.preview .completion-hint { padding: 6px 9px; }
+.preview .suggestion { display: flex; align-items: baseline; gap: 8px; padding: 4px 8px; cursor: pointer; font: 12px/1.35 Menlo, Consolas, monospace; }
+.preview .suggestion strong { color: var(--ink); }
+.preview .suggestion span { color: var(--muted); overflow-wrap: anywhere; min-width: 0; }
+.preview .suggestion.selected, .preview .suggestion:hover { background: color-mix(in srgb, var(--accent) 15%, var(--page)); }
+.preview .source-actions { flex-wrap: wrap; justify-content: flex-end; }
+.preview .topbar { flex-wrap: wrap; }

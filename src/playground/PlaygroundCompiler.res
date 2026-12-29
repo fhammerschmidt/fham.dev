@@ -26,7 +26,9 @@ type document
 @set external setOnLoad: (script, unit => unit) => unit = "onload"
 @set external setOnError: (script, unit => unit) => unit = "onerror"
 @val external global: option<api> = "globalThis.rescript_compiler"
+@get external apiVersion: api => string = "api_version"
 @send external make: api => compiler = "make"
+@get external compilerVersion: compiler => string = "version"
 @send external setModuleSystem: (compiler, string) => unit = "setModuleSystem"
 @get external rescript: compiler => language = "rescript"
 @send external compileSource: (language, string) => output = "compile"
@@ -43,18 +45,27 @@ let loadScript = src =>
     document->head->append(script)
   })
 
+let makeInstance = version => {
+  let api = global->Option.getOrThrow(~message="Compiler API unavailable")
+  let instance = api->make
+  if (
+    version === PlaygroundConfig.Preview &&
+      (instance->compilerVersion !== PlaygroundConfig.previewVersion || api->apiVersion !== "8")
+  ) {
+    panic("Compiler preview version mismatch")
+  }
+  instance->setModuleSystem("esmodule")
+  instance
+}
+
 let load = async (~react, version) => {
   let root = PlaygroundConfig.compilerRoot(version)
   await loadScript(root ++ "/compiler.js")
-  let api = global->Option.getOrThrow(~message="Compiler API unavailable")
-  // Every compiler version needs its matching runtime interfaces.
   let libraries = PlaygroundConfig.libraries(~react, version)
   for i in 0 to libraries->Array.length - 1 {
     await loadScript(root ++ "/" ++ libraries->Array.getUnsafe(i))
   }
-  let instance = api->make
-  instance->setModuleSystem("esmodule")
-  instance
+  makeInstance(version)
 }
 
 let message = (diagnostic: diagnostic) =>

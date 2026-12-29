@@ -455,7 +455,7 @@ let prerender = async () => {
   locales->Array.forEach(locale => writeData(locale.language, locale.posts))
   await PlaygroundPage.build()
   Console.log(
-    "Generated " ++ Int.toString(Array.length(routes) + 2) ++ " static pages in " ++ dist ++ "/.",
+    "Generated " ++ Int.toString(Array.length(routes) + 3) ++ " static pages in " ++ dist ++ "/.",
   )
 }
 
