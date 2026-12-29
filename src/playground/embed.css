@@ -1,0 +1,26 @@
+:root { color-scheme: light dark; --accent: #e6484f; --page: #fff; --ink: #333; --muted: #727272; --line: #dedede; --panel: #f7f7f7; font: 13px/1.45 system-ui, sans-serif; }
+@media (prefers-color-scheme: dark) { :root { --page: #121212; --ink: #f0f0f0; --muted: #b1b1b1; --line: #363636; --panel: #1d1d1d; } }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--ink); }
+.playground { display: grid; grid-template-rows: auto minmax(0, .9fr) minmax(0, 1.1fr) auto; gap: 8px; padding: 12px; height: 100dvh; max-width: 900px; margin: auto; }
+.topbar, .panel-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.brand { font-weight: 650; font-size: 15px; white-space: nowrap; }
+.mark { color: var(--accent); font-family: Menlo, monospace; font-weight: 800; font-size: 19px; margin-right: 5px; }
+.open-link, .version { color: var(--ink); text-decoration-color: var(--accent); text-underline-offset: 3px; white-space: nowrap; }
+.open-link:hover, .version:hover { color: var(--accent); }
+.panel { overflow: hidden; min-height: 0; display: grid; grid-template-rows: auto minmax(0, 1fr); border: 1px solid var(--line); border-radius: 6px; background: var(--panel); }
+.panel-heading { padding: 5px 9px; background: var(--page); border-bottom: 1px solid var(--line); font-weight: 600; }
+.panel-heading h2 { font: inherit; margin: 0; }
+.version, .status { color: var(--muted); font-size: 11px; font-weight: 500; }
+textarea, pre { margin: 0; font: 12px/1.55 Menlo, Consolas, monospace; padding: 9px; min-height: 0; width: 100%; color: var(--ink); background: transparent; overflow: auto; tab-size: 2; }
+textarea { border: 0; resize: none; outline-offset: -2px; }
+textarea:focus-visible { outline: 2px solid var(--accent); }
+.result { white-space: pre-wrap; overflow-wrap: anywhere; }
+.error { color: var(--accent); }
+footer { color: var(--muted); font-size: 10px; text-align: center; }
+@media (min-width: 760px) { .playground { grid-template-columns: repeat(2, minmax(0,1fr)); grid-template-rows: auto minmax(0,1fr) auto; } .topbar, footer { grid-column: 1 / -1; } }
+@media (max-width: 360px) { .playground { padding: 7px; gap: 6px; } .brand { font-size: 13px; } .mark { font-size: 16px; } }
+.comment { color: var(--muted); }
+.keyword { color: #b73546; font-weight: 600; }
+.string { color: #15663d; }
+@media (prefers-color-scheme: dark) { .keyword { color: #ff8291; } .string { color: #a7d6a8; } }
