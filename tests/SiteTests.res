@@ -284,6 +284,34 @@ describe("compiler-only playground", () => {
     )
   })
 
+  test("only the compact embed starts with a transparent canvas", () => {
+    expect(allNodes(landing)->findTag("body")->attribute("class"))->toBe(None)
+    expect(allNodes(embed)->findTag("body")->attribute("class"))->toBe(Some("embedded"))
+  })
+  test("explicit themes roundtrip without changing code, version or React preference", () => {
+    expect(PlaygroundLink.theme(""))->toBe(PlaygroundLink.Auto)
+    expect(PlaygroundLink.theme("?theme=auto"))->toBe(Auto)
+    expect(PlaygroundLink.theme("?theme=unexpected"))->toBe(Auto)
+    [PlaygroundLink.Light, Dark]->Array.forEach(
+      theme => {
+        let source = "let x = 1"
+        let href = PlaygroundLink.href(
+          ~path="/playground/embed/",
+          ~source,
+          ~react=true,
+          ~theme,
+          ~version=Stable,
+        )
+        let query = href->String.slice(~start=href->String.indexOf("?"))
+        expect(PlaygroundLink.theme(query))->toBe(theme)
+        expect(PlaygroundLink.reactEnabled(query))->toBe(true)
+        let (decoded, version) = PlaygroundLink.read(query)
+        expect(decoded)->toBe(source)
+        expect(version)->toBe(Stable)
+      },
+    )
+  })
+
   test("share links preserve Unicode source and restrict compiler versions", () => {
     let source = `let message = "Grüße, ReScript ♥"`
     let href = PlaygroundLink.href(~path="/playground/embed/", ~source, ~version=Stable)
