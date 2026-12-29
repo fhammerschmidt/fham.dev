@@ -24,3 +24,6 @@ footer { color: var(--muted); font-size: 10px; text-align: center; }
 .keyword { color: #b73546; font-weight: 600; }
 .string { color: #15663d; }
 @media (prefers-color-scheme: dark) { .keyword { color: #ff8291; } .string { color: #a7d6a8; } }
+
+.warning { color: #96620d; }
+@media (prefers-color-scheme: dark) { .warning { color: #f2c56c; } }

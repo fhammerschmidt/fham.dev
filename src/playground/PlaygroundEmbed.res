@@ -142,7 +142,8 @@ module App = {
               switch Signal.get(state) {
               | Loading => "Loading compiler…"
               | Compiling => "Compiling…"
-              | Compiled(_, _) => "Compiled ✓"
+              | Compiled(_, []) => "Compiled ✓"
+              | Compiled(_, _) => "Warnings"
               | Failed(_) => "Error"
               | Unavailable(_) => "Unavailable"
               }
@@ -160,7 +161,10 @@ module App = {
             switch Signal.get(state) {
             | Compiled(code, []) => highlight(code)
             | Compiled(code, warnings) =>
-              View.fragment([highlight(code), s("\n" ++ warnings->Array.join("\n"))])
+              View.fragment([
+                <span class="warning"> {s(warnings->Array.join("\n\n") ++ "\n\n")} </span>,
+                highlight(code),
+              ])
             | Failed(message) | Unavailable(message) => s(message)
             | Loading | Compiling => s("Waiting for compilation…")
             }

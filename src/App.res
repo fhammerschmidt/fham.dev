@@ -204,13 +204,26 @@ let render = page => {
     </body>
   )
   stylesheetHref => {
+    let playground = switch page.path {
+    | ["blog", slug] =>
+      page.posts->Array.find(post => post.slug == slug)->Option.flatMap(post => post.playground)
+    | _ => None
+    }
     let head = SSR.renderToString(() =>
       <head>
         <title> {s(page.title)} </title>
         <meta attrs=[("charset", "UTF-8")] />
         <meta
           name="description"
-          attrs=[("content", "Web- and mobile app developer. ReScript. React. React-Native.")]
+          attrs=[
+            (
+              "content",
+              playground->Option.mapOr(
+                "Web- and mobile app developer. ReScript. React. React-Native.",
+                card => card.description,
+              ),
+            ),
+          ]
         />
         <meta
           name="viewport"
@@ -221,7 +234,30 @@ let render = page => {
             ),
           ]
         />
-        <meta name="twitter:card" attrs=[("content", "summary_large_image")] />
+        {switch playground {
+        | None => <meta name="twitter:card" attrs=[("content", "summary_large_image")] />
+        | Some(card) =>
+          View.fragment([
+            <meta name="twitter:card" attrs=[("content", "player")] />,
+            <meta name="twitter:site" attrs=[("content", "@fham_r")] />,
+            <meta name="twitter:title" attrs=[("content", page.title)] />,
+            <meta name="twitter:description" attrs=[("content", card.description)] />,
+            <meta name="twitter:player" attrs=[("content", card.player)] />,
+            <meta name="twitter:player:width" attrs=[("content", "480")] />,
+            <meta name="twitter:player:height" attrs=[("content", "480")] />,
+            <meta name="twitter:image" attrs=[("content", card.image)] />,
+            <meta
+              name="twitter:image:alt"
+              attrs=[("content", "The interactive ReScript example and its generated JavaScript")]
+            />,
+            <meta attrs=[("property", "og:title"), ("content", page.title)] />,
+            <meta attrs=[("property", "og:description"), ("content", card.description)] />,
+            <meta attrs=[("property", "og:image"), ("content", card.image)] />,
+            <meta attrs=[("property", "og:url"), ("content", page.canonical)] />,
+            <meta attrs=[("property", "og:image:width"), ("content", "480")] />,
+            <meta attrs=[("property", "og:image:height"), ("content", "480")] />,
+          ])
+        }}
         <meta attrs=[("property", "og:type"), ("content", "website")] />
         <link attrs=[("rel", "canonical")] href=page.canonical />
         <link

@@ -14,7 +14,7 @@ type postFields = {
   draft: bool,
   meta: Markdown.metadata,
 }
-type post = {...postFields, body: string, summary: string}
+type post = {...postFields, body: string, summary: string, playground?: Content.playgroundCard}
 type item = {...postFields, body: string}
 type listItem = {...postFields, summary: string}
 type listing = {
@@ -33,10 +33,61 @@ let validateSlug = slug =>
     panic("Invalid post slug: " ++ slug)
   }
 
+let playgroundCard = (meta: Markdown.metadata) =>
+  switch meta.playground {
+  | None => None
+  | Some(JSON.Object(fields)) => {
+      let field = name =>
+        fields
+        ->Dict.get(name)
+        ->Option.flatMap(JSON.Decode.string)
+        ->Option.getOrThrow(~message="Missing playground field: " ++ name)
+      let source = field("source")
+      let image = field("image")
+      if source->String.length > PlaygroundLink.limit {
+        panic("Playground source is too long")
+      }
+
+      // Only local, existing PNGs can be used as a social-card fallback.
+      if (
+        !(image->String.startsWith("/images/")) ||
+        image->String.includes("..") ||
+        !(image->String.endsWith(".png")) ||
+        !(Path.join("static", image)->stat->statIsFile)
+      ) {
+        panic("Invalid playground image: " ++ image)
+      }
+      let player = PlaygroundLink.href(~path="/playground/embed/", ~source, ~version=Alpha)
+      Some({
+        Content.player: baseUrl ++ player,
+        image: baseUrl ++ image,
+        description: field("description"),
+      })
+    }
+  | Some(_) => panic("Invalid playground front matter")
+  }
+
+let embed = (card: Content.playgroundCard) => {
+  let path =
+    card.player->String.slice(~start=baseUrl->String.length)->String.replaceAll("&", "&amp;")
+  `<figure class="playground-example"><iframe title="Interactive ReScript example" src="${path}" width="480" height="480" loading="lazy" sandbox="allow-scripts allow-popups"></iframe><figcaption><a href="${path}" target="_blank" rel="noopener noreferrer">Open the example in its own tab</a></figcaption></figure>`
+}
+
 let loadPost = (directory, entry): post => {
   let name = entry->BuildFs.name
   let filename = Path.basename(name, ".md")->validateSlug
   let {attributes: meta, body} = Path.join(directory, name)->readFile->Markdown.parse
+  let playground = playgroundCard(meta)
+  let markup = Markdown.render(body)
+  let renderedBody = switch playground {
+  | Some(card) =>
+    if markup->String.includes("<!--playground-->") {
+      markup->String.replace("<!--playground-->", embed(card))
+    } else {
+      panic("Playground post needs a <!--playground--> marker: " ++ filename)
+    }
+  | None => markup
+  }
   let truncation = body->String.indexOf("<!--truncate-->")
   let date = meta.date->Option.map(value => {
     let date = Markdown.dateFromInput(value)
@@ -57,7 +108,8 @@ let loadPost = (directory, entry): post => {
     ?date,
     draft: meta.draft->Option.flatMap(JSON.Decode.bool)->Option.getOr(false),
     meta,
-    body: Markdown.render(body),
+    ?playground,
+    body: renderedBody,
     summary: body
     ->String.slice(~start=0, ~end=truncation == -1 ? 250 : truncation)
     ->Markdown.render,
@@ -249,6 +301,7 @@ let prerender = async () => {
       date: post.date,
       body: post.body,
       aiDisclosure: ?(post.meta.aiDisclosure->Option.flatMap(JSON.Decode.bool)),
+      playground: ?post.playground,
     }
     item
   })
