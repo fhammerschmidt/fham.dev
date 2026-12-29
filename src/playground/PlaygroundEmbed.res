@@ -160,7 +160,7 @@ module App = {
     <main class="playground">
       <header class="topbar">
         <div class="brand">
-          <span class="mark"> {s("f→")} </span>
+          <PipeMark class="mark" />
           {s("ReScript Playground")}
         </div>
         <a
