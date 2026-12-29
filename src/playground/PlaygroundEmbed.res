@@ -5,6 +5,10 @@
 @val external clearTimeout: int => unit = "clearTimeout"
 type target = {value: string}
 @get external eventTarget: Dom.event => target = "target"
+@get external selectionStart: Dom.element => int = "selectionStart"
+@get external selectionEnd: Dom.element => int = "selectionEnd"
+@send external focus: Dom.element => unit = "focus"
+@send external setSelectionRange: (Dom.element, int, int) => unit = "setSelectionRange"
 @get external scrollTop: Dom.element => float = "scrollTop"
 @get external scrollLeft: Dom.element => float = "scrollLeft"
 @set external setScrollTop: (Dom.element, float) => unit = "scrollTop"
@@ -115,6 +119,44 @@ module App = {
       }
     })
 
+    let format = () => {
+      switch Signal.peek(compiler) {
+      | None => ()
+      | Some(compiler) =>
+        let sourceText = Signal.peek(source)
+        try {
+          switch PlaygroundCompiler.format(compiler, sourceText) {
+          | Ok(formatted) if formatted->String.length > PlaygroundLink.limit =>
+            Signal.set(state, Failed("Formatted source exceeds the share link limit."))
+          | Ok(formatted) =>
+            let selection =
+              View.Ref.peek(editor)->Option.map(element => (
+                element,
+                element->selectionStart,
+                element->selectionEnd,
+              ))
+            Signal.set(source, formatted)
+            requestAnimationFrame(() => {
+              switch selection {
+              | Some((element, start, end)) =>
+                let length = formatted->String.length
+                element->focus
+                element->setSelectionRange(min(start, length), min(end, length))
+                syncEditor()
+              | None => ()
+              }
+            })->ignore
+          | Error(message) =>
+            Signal.set(state, Failed(message === "" ? "Formatting failed" : message))
+          }
+        } catch {
+        | JsExn(error) =>
+          Signal.set(state, Failed(error->JsExn.message->Option.getOr("Formatting failed")))
+        | _ => Signal.set(state, Failed("Formatting failed"))
+        }
+      }
+    }
+
     <main class="playground">
       <header class="topbar">
         <div class="brand">
@@ -138,29 +180,38 @@ module App = {
       <section class="panel source-panel">
         <div class="panel-heading">
           <label for_="source"> {s("ReScript")} </label>
-          <select
-            class="version"
-            ariaLabel="Compiler version"
-            onChange={event => {
-              let next = PlaygroundConfig.parseVersion(Some((event->eventTarget).value))
-              if next !== version {
-                PlaygroundLink.href(
-                  ~path=embedded ? "/playground/embed/" : "/playground/",
-                  ~source=Signal.peek(source),
-                  ~version=next,
-                )->navigate
-              }
-            }}
-          >
-            {View.fragment(
-              PlaygroundConfig.versions->Array.map(candidate => {
-                let id = PlaygroundConfig.versionId(candidate)
-                <option value=id attrs={candidate === version ? [("selected", "")] : []}>
-                  {s(id->String.slice(~start=1))}
-                </option>
-              }),
-            )}
-          </select>
+          <div class="source-actions">
+            <button
+              class="format"
+              disabled={() => Signal.get(compiler)->Option.isNone}
+              onClick={_ => format()}
+            >
+              {s("Format")}
+            </button>
+            <select
+              class="version"
+              ariaLabel="Compiler version"
+              onChange={event => {
+                let next = PlaygroundConfig.parseVersion(Some((event->eventTarget).value))
+                if next !== version {
+                  PlaygroundLink.href(
+                    ~path=embedded ? "/playground/embed/" : "/playground/",
+                    ~source=Signal.peek(source),
+                    ~version=next,
+                  )->navigate
+                }
+              }}
+            >
+              {View.fragment(
+                PlaygroundConfig.versions->Array.map(candidate => {
+                  let id = PlaygroundConfig.versionId(candidate)
+                  <option value=id attrs={candidate === version ? [("selected", "")] : []}>
+                    {s(id->String.slice(~start=1))}
+                  </option>
+                }),
+              )}
+            </select>
+          </div>
         </div>
         <div class="source-editor">
           <pre class="source-highlight" ref=overlay ariaHidden=true>
