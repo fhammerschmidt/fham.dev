@@ -87,23 +87,29 @@ module Styles = {
 }
 
 @jsx.component
-let make = (~post: Content.post) =>
+let make = (~post: Content.post, ~language: Language.t) =>
   <Section wide=true>
     <div class=Styles.container>
       <h1 class=Styles.title> {post.title->s} </h1>
       <div class=Styles.date>
-        {post.date->Option.mapOr(View.fragment([]), str => str->getFormattedDateString->s)}
+        {post.date->Option.mapOr(View.fragment([]), str => Language.date(language, str)->s)}
       </div>
-      {if post.aiDisclosure->Option.getOr(false) {
+      {if post.aiDisclosure->Option.getOr(false) || post.aiTranslation->Option.getOr(false) {
         <article class=Styles.body>
           {Content.render(post.body)}
-          <AiDisclosure />
+          <AiDisclosure
+            language
+            drafted={post.aiDisclosure->Option.getOr(false)}
+            translated={post.aiTranslation->Option.getOr(false)}
+          />
         </article>
       } else {
         <article class=Styles.body> {Content.render(post.body)} </article>
       }}
     </div>
     <p>
-      <a class=CommonStyles.inlineLink href="/blog"> {s("More articles")} </a>
+      <a class=CommonStyles.inlineLink href={Language.href(language, "/blog")}>
+        {s(Language.text(language, ~en="More articles", ~de="Weitere Beiträge"))}
+      </a>
     </p>
   </Section>

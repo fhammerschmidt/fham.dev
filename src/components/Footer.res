@@ -65,7 +65,7 @@ module Styles = {
 }
 
 @jsx.component
-let make = () => {
+let make = (~language: Language.t) => {
   let year = Date.make()->Date.getFullYear->Int.toString
 
   <footer class=Styles.footer>
@@ -83,13 +83,13 @@ let make = () => {
       </div>
     </div>
     <div class=Styles.message>
-      {"Made with ❤️ and "->s}
+      {s(Language.text(language, ~en="Made with ❤️ and ", ~de="Gemacht mit ❤️ und "))}
       <span class=Styles.rescript>
         <a href="https://rescript-lang.org/">
           <Icon.ReScript />
         </a>
       </span>
-      {"by Florian Hammerschmidt"->s}
+      {s(Language.text(language, ~en="by Florian Hammerschmidt", ~de="von Florian Hammerschmidt"))}
     </div>
     <div class=Styles.spacer> {nbsp->s} </div>
     <div class=Styles.copyright> {`© ${year}`->s} </div>

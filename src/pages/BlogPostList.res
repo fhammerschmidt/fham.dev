@@ -30,15 +30,15 @@ let class = Emotion.css`
 `
 
 @jsx.component
-let make = (~posts: array<Content.post>) =>
+let make = (~posts: array<Content.post>, ~language: Language.t) =>
   <Section>
     <h2 class=Styles.bigTitle> {"Blog"->s} </h2>
     <div class>
       {posts
       ->Array.map(item =>
-        <a class=CommonStyles.link href={"/blog/" ++ item.slug ++ "/"}>
+        <a class=CommonStyles.link href={Language.href(language, "/blog/" ++ item.slug ++ "/")}>
           <div class=Styles.date>
-            {item.date->Option.mapOr(View.fragment([]), str => str->getFormattedDateString->s)}
+            {item.date->Option.mapOr(View.fragment([]), str => Language.date(language, str)->s)}
           </div>
           <h3 class=Styles.title>
             <span> {item.title->s} </span>

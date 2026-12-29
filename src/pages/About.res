@@ -49,7 +49,7 @@ module Styles = {
 }
 
 @jsx.component
-let make = () => {
+let make = (~language: Language.t) => {
   <Section>
     <div class=Styles.imageContainer>
       <div class=Styles.imageContents>
@@ -61,14 +61,42 @@ let make = () => {
       <p class=Styles.firstParagraph>
         <strong> {`Servus!`->s} </strong>
       </p>
-      <p class=Styles.firstParagraph> {`My name is Florian and I am from Vienna, Austria.`->s} </p>
       <p class=Styles.firstParagraph>
-        {`I am a Senior Software Engineer at `->s}
+        {s(
+          Language.text(
+            language,
+            ~en="My name is Florian and I am from Vienna, Austria.",
+            ~de="Ich heiße Florian und komme aus Wien.",
+          ),
+        )}
+      </p>
+      <p class=Styles.firstParagraph>
+        {s(
+          Language.text(
+            language,
+            ~en="I am a Senior Software Engineer at ",
+            ~de="Ich arbeite als Senior Software Engineer bei ",
+          ),
+        )}
         <a class=CommonStyles.inlineLink href="https://cca.io" target="__blank"> {"cca.io"->s} </a>
-        {`, where we build web and mobile apps for public safety and public transport companies. In these domains it is very important to have reliable and robust software, which is why we build our software with statically and soundly typed programming languages like ReScript.`->s}
+        {s(
+          Language.text(
+            language,
+            ~en=", where we build web and mobile apps for public safety and public transport companies. In these domains it is very important to have reliable and robust software, which is why we build our software with statically and soundly typed programming languages like ReScript.",
+            ~de=". Wir entwickeln Web- und mobile Anwendungen für die öffentliche Sicherheit und den öffentlichen Verkehr. Zuverlässige Software ist gerade in diesen Bereichen besonders wichtig. Deshalb setzen wir auf Programmiersprachen wie ReScript, deren Typsystem bereits vor der Ausführung viele mögliche Fehler ausschließt.",
+          ),
+        )}
         <Spacer />
-        {"If you are interested in the ReScript programming language, please check out my "->s}
-        <a class=CommonStyles.inlineLink href="/blog"> {s("blog")} </a>
+        {s(
+          Language.text(
+            language,
+            ~en="If you are interested in the ReScript programming language, please check out my ",
+            ~de="Wenn dich die Programmiersprache ReScript interessiert, schau gerne in meinen ",
+          ),
+        )}
+        <a class=CommonStyles.inlineLink href={Language.href(language, "/blog")}>
+          {s(Language.text(language, ~en="blog", ~de="Blog"))}
+        </a>
         {"."->s}
       </p>
     </div>
