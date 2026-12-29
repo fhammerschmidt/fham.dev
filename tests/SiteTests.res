@@ -141,6 +141,16 @@ describe("static Xote output", () => {
     expect(text(article))->toContain("Hello dear reader!")
     let listing = html("api/blog/pages/desc/0.json")->JSON.parseOrThrow
     let latest = listing->jsonField("items")->Option.flatMap(JSON.Decode.array)->Option.getOrThrow
+    let dates =
+      latest->Array.filterMap(
+        item => jsonString(item, "date")->Option.map(date => Date.fromString(date)->Date.getTime),
+      )
+    expect(dates->Array.map(date => Float.toString(date))->Array.join(","))->toBe(
+      dates
+      ->Array.toSorted((a, b) => Float.compare(b, a))
+      ->Array.map(date => Float.toString(date))
+      ->Array.join(","),
+    )
     let latestSlug = latest[0]->Option.flatMap(post => jsonString(post, "slug"))->Option.getOrThrow
     let latestArticle = allNodes("blog/" ++ latestSlug ++ "/index.html")->findTag("article")
     expect(text(findTag(homepage, "article")))->toBe(text(latestArticle))
@@ -340,6 +350,45 @@ describe("interactive article", () => {
         expect(getMeta(all, "name", "twitter:card"))->toBe(Some("summary_large_image"))
         expect(getMeta(all, "name", "twitter:player"))->toBe(None)
       },
+    )
+  })
+})
+
+describe("ReScript editor syntax", () => {
+  test("the lightweight lexer preserves source exactly and colours common language tokens", () => {
+    let source = `/* outer /* nested */ comment */
+@inline
+let tile: int = 42
+let result = Some("<img src=x> ♥")
+// last comment
+let compare = tile < 50`
+    let tokens = SourceHighlight.tokenize(source)
+    expect(tokens->Array.map(token => token.SourceHighlight.text)->Array.join(""))->toBe(source)
+    let has = (kind, text) => tokens->Array.some(token => token.kind == kind && token.text == text)
+    expect(has(Comment, "/* outer /* nested */ comment */"))->toBe(true)
+    expect(has(Comment, "// last comment"))->toBe(true)
+    expect(has(Attribute, "@inline"))->toBe(true)
+    expect(has(Keyword, "let"))->toBe(true)
+    expect(has(Builtin, "int"))->toBe(true)
+    expect(has(Number, "42"))->toBe(true)
+    expect(has(Constructor, "Some"))->toBe(true)
+    expect(has(StringLiteral, `"<img src=x> ♥"`))->toBe(true)
+    expect(has(Operator, "<"))->toBe(true)
+  })
+
+  test("incomplete edits and Unicode are not lost or treated as HTML", () => {
+    [
+      `let x = "unterminated <script>`,
+      `/* incomplete`,
+      `let x = "a\\\"b"`,
+      `let emoji = "🍺"\n`,
+    ]->Array.forEach(
+      source =>
+        expect(
+          SourceHighlight.tokenize(source)
+          ->Array.map(token => token.SourceHighlight.text)
+          ->Array.join(""),
+        )->toBe(source),
     )
   })
 })
