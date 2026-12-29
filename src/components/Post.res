@@ -109,7 +109,17 @@ let make = (~post: Content.post, ~language: Language.t) =>
     </div>
     <p>
       <a class=CommonStyles.inlineLink href={Language.href(language, "/blog")}>
-        {s(Language.text(language, ~en="More articles", ~de="Weitere Beiträge"))}
+        {s(
+          Language.text(
+            language,
+            ~en="More articles",
+            ~de="Weitere Beiträge",
+            ~fr="Autres articles",
+            ~ko="다른 글 보기",
+            ~ja="ほかの記事",
+            ~ptBr="Mais artigos",
+          ),
+        )}
       </a>
     </p>
   </Section>

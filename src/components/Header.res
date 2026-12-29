@@ -109,6 +109,7 @@ module Styles = {
   let languages = css`
     display: flex;
     gap: 6px;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: center;
     font-size: 0.9rem;
@@ -121,7 +122,11 @@ module Styles = {
 }
 
 @jsx.component
-let make = (~path: array<string>, ~language: Language.t, ~alternate: option<string>) => {
+let make = (
+  ~path: array<string>,
+  ~language: Language.t,
+  ~alternates: array<Language.alternate>,
+) => {
   let linkClass = name =>
     path[0] == Some(name) ? Emotion.cx(Styles.link, Styles.activeLink) : Styles.link
   <header class=Styles.container>
@@ -136,43 +141,61 @@ let make = (~path: array<string>, ~language: Language.t, ~alternate: option<stri
     </a>
     <Spacer height="20px" width="0" />
     <nav class=Styles.nav>
-      <a href={Language.href(language, "/blog")} class={linkClass("blog")}> {"Blog"->s} </a>
+      <a href={Language.href(language, "/blog")} class={linkClass("blog")}>
+        {s(Language.blogLabel(language))}
+      </a>
       <div class=Styles.slash> {s("/")} </div>
       <a href={Language.href(language, "/about")} class={linkClass("about")}>
-        {s(Language.text(language, ~en="About", ~de="Über mich"))}
+        {s(
+          Language.text(
+            language,
+            ~en="About",
+            ~de="Über mich",
+            ~fr="À propos",
+            ~ko="소개",
+            ~ja="プロフィール",
+            ~ptBr="Sobre mim",
+          ),
+        )}
       </a>
     </nav>
-    {switch alternate {
-    | None => View.empty()
-    | Some(href) =>
-      let label = Language.text(language, ~en="Language", ~de="Sprache")
+    {if alternates->Array.length > 1 {
+      let label = Language.text(
+        language,
+        ~en="Language",
+        ~de="Sprache",
+        ~fr="Langue",
+        ~ko="언어",
+        ~ja="言語",
+        ~ptBr="Idioma",
+      )
       <nav class=Styles.languages ariaLabel=label>
-        {switch language {
-        | En =>
-          <a href ariaLabel="Deutsch" title="Deutsch" attrs=[("lang", "de"), ("hreflang", "de")]>
-            {s("DE")}
-          </a>
-        | De =>
-          <span
-            ariaLabel="Deutsch" title="Deutsch" attrs=[("lang", "de"), ("aria-current", "page")]
-          >
-            {s("DE")}
-          </span>
-        }}
-        <span ariaHidden=true> {s("|")} </span>
-        {switch language {
-        | En =>
-          <span
-            ariaLabel="English" title="English" attrs=[("lang", "en"), ("aria-current", "page")]
-          >
-            {s("EN")}
-          </span>
-        | De =>
-          <a href ariaLabel="English" title="English" attrs=[("lang", "en"), ("hreflang", "en")]>
-            {s("EN")}
-          </a>
-        }}
+        {View.fragment(
+          alternates->Array.mapWithIndex((alternate, index) => {
+            let locale = alternate.Language.language
+            let name = Language.nativeName(locale)
+            let code = Language.code(locale)
+            let tag = Language.tag(locale)
+            let item = if locale === language {
+              <span ariaLabel=name title=name attrs=[("lang", tag), ("aria-current", "page")]>
+                {s(code)}
+              </span>
+            } else {
+              <a
+                href=alternate.path
+                ariaLabel=name
+                title=name
+                attrs=[("lang", tag), ("hreflang", tag)]
+              >
+                {s(code)}
+              </a>
+            }
+            index === 0 ? item : View.fragment([<span ariaHidden=true> {s("|")} </span>, item])
+          }),
+        )}
       </nav>
+    } else {
+      View.empty()
     }}
   </header>
 }

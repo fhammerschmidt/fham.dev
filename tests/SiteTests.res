@@ -227,7 +227,7 @@ describe("static Xote output", () => {
       App.render({
         path: ["blog", "example"],
         language: En,
-        alternate: None,
+        alternates: [],
         title: "A & B <title>",
         canonical: "https://fham.dev/blog/example/",
         posts: [
@@ -404,7 +404,7 @@ let compare = tile < 50`
   })
 })
 
-describe("bilingual static blog", () => {
+describe("multilingual static blog", () => {
   let suffixes = [
     "",
     "about/",
@@ -432,50 +432,47 @@ describe("bilingual static blog", () => {
 
   suffixes->Array.forEach(suffix =>
     test(
-      "correct paired routes and static language links: " ++ suffix,
+      "all six reciprocal static language links: " ++ suffix,
       () => {
-        let en = allNodes(suffix ++ "index.html")
-        let de = allNodes("de/" ++ suffix ++ "index.html")
-        let enUrl = "https://fham.dev/" ++ suffix
-        let deUrl = "https://fham.dev/de/" ++ suffix
-        expect(en->findTag("html")->attribute("lang"))->toBe(Some("en"))
-        expect(de->findTag("html")->attribute("lang"))->toBe(Some("de"))
-        expect(canonical(en))->toBe(Some(enUrl))
-        expect(canonical(de))->toBe(Some(deUrl))
-        [en, de]->Array.forEach(
-          all => {
-            expect(alternate(all, "en"))->toBe(Some(enUrl))
-            expect(alternate(all, "de"))->toBe(Some(deUrl))
-            expect(alternate(all, "x-default"))->toBe(Some(enUrl))
+        Language.all->Array.forEach(
+          language => {
+            let all = allNodes(Language.filePrefix(language) ++ suffix ++ "index.html")
+            let path = Language.href(language, "/" ++ suffix)
+            expect(all->findTag("html")->attribute("lang"))->toBe(Some(Language.tag(language)))
+            expect(canonical(all))->toBe(Some(Language.siteUrl ++ path))
+            expect(alternate(all, "x-default"))->toBe(Some(Language.siteUrl ++ "/" ++ suffix))
             let scripts = all->Array.filter(node => tag(node, "script"))
             expect(scripts)->toHaveLength(1)
             expect(scripts[0]->Option.flatMap(node => attribute(node, "type")))->toBe(
               Some("speculationrules"),
             )
+            Language.all->Array.forEach(
+              other => {
+                let otherPath = Language.href(other, "/" ++ suffix)
+                expect(alternate(all, Language.tag(other)))->toBe(
+                  Some(Language.siteUrl ++ otherPath),
+                )
+                expect(
+                  all->Array.some(
+                    node =>
+                      attribute(node, "lang") == Some(Language.tag(other)) &&
+                      text(node)->String.trim == Language.code(other) &&
+                      attribute(node, "aria-label") == Some(Language.nativeName(other)) &&
+                      attribute(node, "title") == Some(Language.nativeName(other)) && if (
+                        other == language
+                      ) {
+                        tag(node, "span") && attribute(node, "aria-current") == Some("page")
+                      } else {
+                        tag(node, "a") &&
+                        attribute(node, "hreflang") == Some(Language.tag(other)) &&
+                        attribute(node, "href") == Some(otherPath)
+                      },
+                  ),
+                )->toBe(true)
+              },
+            )
           },
         )
-        expect(
-          en->Array.some(
-            node =>
-              tag(node, "a") &&
-              attribute(node, "hreflang") == Some("de") &&
-              attribute(node, "href") == Some("/de/" ++ suffix) &&
-              text(node)->String.trim == "DE" &&
-              attribute(node, "aria-label") == Some("Deutsch") &&
-              attribute(node, "title") == Some("Deutsch"),
-          ),
-        )->toBe(true)
-        expect(
-          de->Array.some(
-            node =>
-              tag(node, "a") &&
-              attribute(node, "hreflang") == Some("en") &&
-              attribute(node, "href") == Some("/" ++ suffix) &&
-              text(node)->String.trim == "EN" &&
-              attribute(node, "aria-label") == Some("English") &&
-              attribute(node, "title") == Some("English"),
-          ),
-        )->toBe(true)
       },
     )
   )
@@ -538,6 +535,90 @@ describe("bilingual static blog", () => {
     expect(enFeed)->toContain("https://fham.dev/blog/this-code-block-is-alive/")
     expect(enFeed->String.includes("/de/blog/"))->toBe(false)
     expect(html("sitemap.xml"))->toContain("https://fham.dev/de/blog/this-code-block-is-alive/")
-    expect(alternate(allNodes("404.html"), "de"))->toBe(None)
+    Language.all->Array.forEach(
+      language => expect(alternate(allNodes("404.html"), Language.tag(language)))->toBe(None),
+    )
   })
+
+  test(
+    "new translations preserve source code and provide local feeds without claiming human review",
+    () => {
+      let enFirst = allNodes("blog/" ++ firstSlug ++ "/index.html")->findTag("article")
+      let enLatest = allNodes("blog/this-code-block-is-alive/index.html")
+      let cases = [
+        (
+          Language.Fr,
+          "Ce bloc de code est vivant",
+          "29/12/2026",
+          "Cette traduction a été réalisée à l’aide de l’IA",
+          "Le texte original a été rédigé par un agent d’IA",
+        ),
+        (
+          Language.Ko,
+          "이 코드 블록은 살아 있습니다",
+          "2026년 12월 29일",
+          "이 번역은 AI의 도움으로 작성되었으며",
+          "원문은 AI 에이전트가 초안을 작성했고",
+        ),
+        (
+          Language.Ja,
+          "このコードブロックは生きている",
+          "2026年12月29日",
+          "この翻訳は AI の支援で作成されており",
+          "原文は AI エージェントが下書きを作成し",
+        ),
+        (
+          Language.PtBr,
+          "Este bloco de código está vivo",
+          "29/12/2026",
+          "Esta tradução foi produzida com auxílio de IA",
+          "O texto original foi redigido por um agente de IA",
+        ),
+      ]
+      cases->Array.forEach(
+        ((language, title, date, translationDisclosure, draftDisclosure)) => {
+          let prefix = Language.filePrefix(language)
+          let first = allNodes(prefix ++ "blog/" ++ firstSlug ++ "/index.html")->findTag("article")
+          let latest = allNodes(prefix ++ "blog/this-code-block-is-alive/index.html")
+          let latestArticle = latest->findTag("article")
+          expect(first->nodes->findTag("code")->text)->toBe(enFirst->nodes->findTag("code")->text)
+          let firstDisclosure = first->nodes->findTag("aside")->text
+          expect(firstDisclosure)->toContain(translationDisclosure)
+          expect(firstDisclosure->String.includes(draftDisclosure))->toBe(false)
+          let latestDisclosure = latestArticle->nodes->findTag("aside")->text
+          expect(latestDisclosure)->toContain(translationDisclosure)
+          expect(latestDisclosure)->toContain(draftDisclosure)
+          expect(latest->findTag("title")->text)->toBe(title ++ " - fham.dev")
+          expect(latest->Array.some(node => tag(node, "div") && text(node) == date))->toBe(true)
+          expect(latest->findTag("iframe")->attribute("src"))->toBe(
+            enLatest->findTag("iframe")->attribute("src"),
+          )
+          expect(meta(latest, "twitter:player"))->toBe(meta(enLatest, "twitter:player"))
+          expect(meta(latest, "twitter:image"))->toBe(meta(enLatest, "twitter:image"))
+          expect(latest->findTag("iframe")->attribute("sandbox"))->toBe(
+            Some("allow-scripts allow-popups"),
+          )
+          let feed = html(prefix ++ "api/blog/feeds/desc/feed.xml")
+          expect(feed)->toContain("<language>" ++ Language.tag(language) ++ "</language>")
+          expect(feed)->toContain(
+            Language.siteUrl ++ Language.href(language, "/blog/this-code-block-is-alive/"),
+          )
+          expect(feed)->toContain(title)
+          let itemPath = prefix ++ "api/blog/items/this-code-block-is-alive.json"
+          expect(html(itemPath))->toBe(
+            html(prefix ++ "api/blog/items/2026-12-29-this-code-block-is-alive.json"),
+          )
+          let item = html(itemPath)->JSON.parseOrThrow
+          expect(jsonString(item, "title"))->toBe(Some(title))
+          let revision =
+            item
+            ->jsonField("meta")
+            ->Option.flatMap(meta => jsonString(meta, "sourceRevision"))
+            ->Option.getOrThrow
+          expect(revision->String.startsWith("sha256-"))->toBe(true)
+          expect(revision->String.length)->toBe(71)
+        },
+      )
+    },
+  )
 })

@@ -83,13 +83,33 @@ let make = (~language: Language.t) => {
       </div>
     </div>
     <div class=Styles.message>
-      {s(Language.text(language, ~en="Made with ❤️ and ", ~de="Gemacht mit ❤️ und "))}
+      {s(
+        Language.text(
+          language,
+          ~en="Made with ❤️ and ",
+          ~de="Gemacht mit ❤️ und ",
+          ~fr="Fait avec ❤️ et ",
+          ~ko="❤️와 ",
+          ~ja="❤️ と ",
+          ~ptBr="Feito com ❤️ e ",
+        ),
+      )}
       <span class=Styles.rescript>
         <a href="https://rescript-lang.org/">
           <Icon.ReScript />
         </a>
       </span>
-      {s(Language.text(language, ~en="by Florian Hammerschmidt", ~de="von Florian Hammerschmidt"))}
+      {s(
+        Language.text(
+          language,
+          ~en="by Florian Hammerschmidt",
+          ~de="von Florian Hammerschmidt",
+          ~fr="par Florian Hammerschmidt",
+          ~ko="로 제작 · Florian Hammerschmidt",
+          ~ja="で制作 · Florian Hammerschmidt",
+          ~ptBr="por Florian Hammerschmidt",
+        ),
+      )}
     </div>
     <div class=Styles.spacer> {nbsp->s} </div>
     <div class=Styles.copyright> {`© ${year}`->s} </div>

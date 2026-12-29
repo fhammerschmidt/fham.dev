@@ -32,7 +32,7 @@ let class = Emotion.css`
 @jsx.component
 let make = (~posts: array<Content.post>, ~language: Language.t) =>
   <Section>
-    <h2 class=Styles.bigTitle> {"Blog"->s} </h2>
+    <h2 class=Styles.bigTitle> {s(Language.blogLabel(language))} </h2>
     <div class>
       {posts
       ->Array.map(item =>

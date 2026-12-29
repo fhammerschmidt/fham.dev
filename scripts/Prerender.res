@@ -13,7 +13,13 @@ type postFields = {
   draft: bool,
   meta: Markdown.metadata,
 }
-type post = {...postFields, body: string, summary: string, playground?: Content.playgroundCard}
+type post = {
+  ...postFields,
+  body: string,
+  summary: string,
+  sourceRevision: string,
+  playground?: Content.playgroundCard,
+}
 type item = {...postFields, body: string}
 type listItem = {...postFields, summary: string}
 type listing = {
@@ -22,13 +28,15 @@ type listing = {
   totalCount: int,
   items: array<listItem>,
 }
+type localized = {language: Language.t, posts: array<post>}
+
 type route = {
   path: array<string>,
   language: Language.t,
   file: string,
   title: string,
   canonical: string,
-  alternate: option<string>,
+  alternates: array<Language.alternate>,
 }
 
 let validSlug = RegExp.fromString("^[a-zA-Z0-9][a-zA-Z0-9._-]*$")
@@ -86,11 +94,19 @@ let embed = (language, card: Content.playgroundCard) => {
     language,
     ~en="Interactive ReScript example",
     ~de="Interaktives ReScript-Beispiel",
+    ~fr="Exemple ReScript interactif",
+    ~ko="상호작용형 ReScript 예제",
+    ~ja="インタラクティブな ReScript の例",
+    ~ptBr="Exemplo interativo de ReScript",
   )
   let label = Language.text(
     language,
     ~en="Open the example in its own tab",
     ~de="Beispiel in einem eigenen Tab öffnen",
+    ~fr="Ouvrir l’exemple dans un nouvel onglet",
+    ~ko="새 탭에서 예제 열기",
+    ~ja="別のタブで例を開く",
+    ~ptBr="Abrir o exemplo em uma nova aba",
   )
   let path =
     card.player->String.slice(~start=baseUrl->String.length)->String.replaceAll("&", "&amp;")
@@ -100,7 +116,9 @@ let embed = (language, card: Content.playgroundCard) => {
 let loadPost = (~language: Language.t, ~originals: array<post>, directory, entry): post => {
   let name = entry->BuildFs.name
   let filename = Path.basename(name, ".md")->validateSlug
-  let {attributes: meta, body} = Path.join(directory, name)->readFile->Markdown.parse
+  let raw = Path.join(directory, name)->readFile
+  let {attributes: meta, body} = Markdown.parse(raw)
+  let sourceRevision = "sha256-" ++ Stylesheet.sha256(raw)
   let slug = switch meta.slug {
   | None | Some(JSON.Null) => filename
   | Some(String(slug)) => validateSlug(slug)
@@ -108,12 +126,18 @@ let loadPost = (~language: Language.t, ~originals: array<post>, directory, entry
   }
   let original = switch language {
   | En => None
-  | De =>
+  | De | Fr | Ko | Ja | PtBr =>
     Some(
       originals
       ->Array.find(post => post.slug == slug)
       ->Option.getOrThrow(~message="Missing English original for " ++ slug),
     )
+  }
+  // This is a build-time warning, not a gate on publishing new English edits.
+  switch (original, meta.sourceRevision->Option.flatMap(JSON.Decode.string)) {
+  | (Some(original), Some(revision)) if revision !== original.sourceRevision =>
+    Console.warn("Translation may be stale: " ++ Language.tag(language) ++ "/" ++ slug)
+  | _ => ()
   }
   let playground = playgroundCard(meta, original->Option.flatMap(post => post.playground))
   let markup = Markdown.render(body)
@@ -146,6 +170,7 @@ let loadPost = (~language: Language.t, ~originals: array<post>, directory, entry
     draft: meta.draft->Option.flatMap(JSON.Decode.bool)->Option.getOr(false),
     meta,
     ?playground,
+    sourceRevision,
     body: renderedBody,
     summary: body
     ->String.slice(~start=0, ~end=truncation == -1 ? 250 : truncation)
@@ -157,7 +182,7 @@ let dateTime = (post: post) =>
   post.date->Option.map(date => Date.fromString(date)->Date.getTime)->Option.getOr(0.)
 
 let loadPosts = (~language, ~originals=[]) => {
-  let directory = Language.text(language, ~en="content/blog", ~de="content/blog/de")
+  let directory = "content/blog" ++ Language.prefix(language)
   let published =
     directory
     ->entries
@@ -206,8 +231,8 @@ let urlFor = (language, post: post) =>
 
 let feed = (language, posts: array<post>, direction) => {
   let self = baseUrl ++ Language.href(language, "/api/blog/feeds/" ++ direction ++ "/feed.xml")
-  let lang = Language.text(language, ~en="", ~de="<language>de</language>")
-  let home = Language.text(language, ~en=baseUrl, ~de=baseUrl ++ "/de/")
+  let lang = language == En ? "" : `<language>${Language.tag(language)}</language>`
+  let home = language == En ? baseUrl : baseUrl ++ Language.href(language, "/")
   let latest =
     posts
     ->Array.filterMap(post => post.date->Option.map(date => Date.fromString(date)->Date.getTime))
@@ -239,14 +264,30 @@ let feed = (language, posts: array<post>, direction) => {
     )}</description><link>${home}</link>${lang}<lastBuildDate>${lastBuildDate}</lastBuildDate><atom:link href="${self}" rel="self" type="application/rss+xml"/>${items}</channel></rss>` ++ "\n"
 }
 
-let makeRoutes = (language, posts: array<post>, otherPosts: array<post>): array<route> => {
-  let route = (~path, ~file, ~title, ~suffix, ~paired=true) => {
-    path,
-    language,
-    file: Language.filePrefix(language) ++ file,
-    title,
-    canonical: baseUrl ++ Language.href(language, suffix),
-    alternate: paired ? Some(Language.href(Language.other(language), suffix)) : None,
+let makeRoutes = (locale: localized, locales: array<localized>): array<route> => {
+  let {language, posts} = locale
+  let route = (~path, ~file, ~title, ~suffix, ~articleSlug=?, ~paired=true) => {
+    let alternates: array<Language.alternate> = if paired {
+      locales->Array.filterMap(locale => {
+        let available = switch articleSlug {
+        | None => true
+        | Some(slug) => locale.posts->Array.some(post => post.slug == slug)
+        }
+        available
+          ? Some({Language.language: locale.language, path: Language.href(locale.language, suffix)})
+          : None
+      })
+    } else {
+      []
+    }
+    {
+      path,
+      language,
+      file: Language.filePrefix(language) ++ file,
+      title,
+      canonical: baseUrl ++ Language.href(language, suffix),
+      alternates,
+    }
   }
   let pages = [
     route(
@@ -256,31 +297,34 @@ let makeRoutes = (language, posts: array<post>, otherPosts: array<post>): array<
       ~suffix="/",
     ),
     route(~path=["about"], ~file="about/index.html", ~title=siteTitle, ~suffix="/about/"),
-    route(~path=["blog"], ~file="blog/index.html", ~title="Blog - " ++ siteTitle, ~suffix="/blog/"),
+    route(
+      ~path=["blog"],
+      ~file="blog/index.html",
+      ~title=Language.blogLabel(language) ++ " - " ++ siteTitle,
+      ~suffix="/blog/",
+    ),
     ...posts->Array.map(post =>
       route(
         ~path=["blog", post.slug],
         ~file="blog/" ++ post.slug ++ "/index.html",
         ~title=post.title ++ " - " ++ siteTitle,
         ~suffix="/blog/" ++ post.slug ++ "/",
-        ~paired=otherPosts->Array.some(other => other.slug == post.slug),
+        ~articleSlug=post.slug,
       )
     ),
   ]
-  switch language {
-  | En =>
-    [
-      ...pages,
-      route(
-        ~path=["404.html"],
-        ~file="404.html",
-        ~title=siteTitle,
-        ~suffix="/404.html",
-        ~paired=false,
-      ),
-    ]
-  | De => pages
-  }
+  language == En
+    ? [
+        ...pages,
+        route(
+          ~path=["404.html"],
+          ~file="404.html",
+          ~title=siteTitle,
+          ~suffix="/404.html",
+          ~paired=false,
+        ),
+      ]
+    : pages
 }
 
 module Styles = {
@@ -357,10 +401,13 @@ let writeData = (language, posts: array<post>) => {
 
 let prerender = async () => {
   let posts = loadPosts(~language=En)
-  let translations = loadPosts(~language=De, ~originals=posts)
+  let locales: array<localized> = Language.all->Array.map(language => {
+    language,
+    posts: language == En ? posts : loadPosts(~language, ~originals=posts),
+  })
   remove(dist, {recursive: true, force: true})
   copy("static", dist, {recursive: true})
-  let routes = [...makeRoutes(En, posts, translations), ...makeRoutes(De, translations, posts)]
+  let routes = locales->Array.flatMap(locale => makeRoutes(locale, locales))
   let toPagePosts = (posts: array<post>) =>
     posts->Array.map(post => {
       let item: Content.post = {
@@ -375,17 +422,19 @@ let prerender = async () => {
       }
       item
     })
-  let enPosts = toPagePosts(posts)
-  let dePosts = toPagePosts(translations)
+  let pagePosts = locales->Array.map(locale => (locale.language, toPagePosts(locale.posts)))
   let pages = routes->Array.map(route => (
     route.file,
     App.render({
       path: route.path,
       language: route.language,
-      alternate: route.alternate,
+      alternates: route.alternates,
       title: route.title,
       canonical: route.canonical,
-      posts: route.language == En ? enPosts : dePosts,
+      posts: pagePosts
+      ->Array.find(((language, _)) => language === route.language)
+      ->Option.map(((_, posts)) => posts)
+      ->Option.getOrThrow,
     }),
   ))
   let css = Styles.get()
@@ -403,8 +452,7 @@ let prerender = async () => {
     "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n" ++
     `<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${locations}</urlset>` ++ "\n",
   )
-  writeData(En, posts)
-  writeData(De, translations)
+  locales->Array.forEach(locale => writeData(locale.language, locale.posts))
   await PlaygroundPage.build()
   Console.log(
     "Generated " ++ Int.toString(Array.length(routes) + 2) ++ " static pages in " ++ dist ++ "/.",
