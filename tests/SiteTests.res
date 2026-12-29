@@ -17,6 +17,7 @@ let pagePaths = [
   "blog/index.html",
   "blog/" ++ firstSlug ++ "/index.html",
   "blog/i-rescripted-my-blog-instead-of-writing-on-it/index.html",
+  "blog/this-code-block-is-alive/index.html",
   "404.html",
 ]
 
@@ -103,7 +104,7 @@ describe("static Xote output", () => {
                 switch attribute(node, name) {
                 | Some(value)
                   if value->String.startsWith("/") && !(value->String.startsWith("//")) =>
-                  let path = Path.join("dist", value)
+                  let path = Path.join("dist", value->String.split("?")->Array.getUnsafe(0))
                   let info = stat(path)
                   if info->isDirectory {
                     expect(Path.join(path, "index.html")->stat->statIsFile)->toBe(true)
@@ -283,5 +284,62 @@ describe("compiler-only playground", () => {
     let (invalidSource, _) = PlaygroundLink.read("?code=b:%25")
     expect(invalidSource)->toBe(PlaygroundConfig.source)
     expect(PlaygroundConfig.versionId(Alpha))->toBe("v13.0.0-alpha.8")
+  })
+})
+
+describe("interactive article", () => {
+  let path = "blog/this-code-block-is-alive/index.html"
+  let getMeta = (all, attr, name) =>
+    all
+    ->Array.find(node => tag(node, "meta") && attribute(node, attr) == Some(name))
+    ->Option.flatMap(node => attribute(node, "content"))
+
+  test("the article card and sandboxed iframe use exactly the same encoded snippet", () => {
+    let all = allNodes(path)
+    let article = all->findTag("article")
+    let iframe = article->nodes->findTag("iframe")
+    let src = attribute(iframe, "src")->Option.getOrThrow
+    expect(attribute(iframe, "sandbox"))->toBe(Some("allow-scripts allow-popups"))
+    expect(attribute(iframe, "loading"))->toBe(Some("lazy"))
+    expect(getMeta(all, "name", "twitter:card"))->toBe(Some("player"))
+    expect(getMeta(all, "name", "twitter:player"))->toBe(Some("https://fham.dev" ++ src))
+    expect(getMeta(all, "name", "twitter:player:width"))->toBe(Some("480"))
+    expect(getMeta(all, "name", "twitter:player:height"))->toBe(Some("480"))
+    expect(getMeta(all, "name", "twitter:image"))->toBe(
+      Some("https://fham.dev/images/playground-pacman.png"),
+    )
+    expect(getMeta(all, "property", "og:image"))->toBe(
+      Some("https://fham.dev/images/playground-pacman.png"),
+    )
+    expect(stat("dist/images/playground-pacman.png")->statIsFile)->toBe(true)
+    let (source, version) = PlaygroundLink.read(src->String.slice(~start=src->String.indexOf("?")))
+    expect(source)->toContain("type tile = Wall | Dot(int) | Ghost")
+    expect(source)->toContain("let score = eat(Dot(10))")
+    expect(version)->toBe(PlaygroundConfig.Alpha)
+    expect(
+      article->nodes->Array.some(node => tag(node, "a") && attribute(node, "href") == Some(src)),
+    )->toBe(true)
+    expect(
+      article
+      ->nodes
+      ->Array.filter(
+        node => tag(node, "aside") && attribute(node, "aria-label") == Some("AI disclosure"),
+      ),
+    )->toHaveLength(1)
+    expect(all->Array.filter(node => tag(node, "script")))->toHaveLength(1)
+  })
+
+  test("the old article and homepage retain ordinary social metadata", () => {
+    [
+      "index.html",
+      "blog/i-rescripted-my-blog-instead-of-writing-on-it/index.html",
+      "blog/2024-11-29-bun-run-init-res-mjs/index.html",
+    ]->Array.forEach(
+      path => {
+        let all = allNodes(path)
+        expect(getMeta(all, "name", "twitter:card"))->toBe(Some("summary_large_image"))
+        expect(getMeta(all, "name", "twitter:player"))->toBe(None)
+      },
+    )
   })
 })

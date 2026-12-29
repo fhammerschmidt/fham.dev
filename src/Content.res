@@ -1,9 +1,12 @@
+type playgroundCard = {player: string, image: string, description: string}
+
 type post = {
   slug: string,
   title: string,
   date: option<string>,
   body: string,
   aiDisclosure?: bool,
+  playground?: playgroundCard,
 }
 
 // parse5 decodes entities and parses the build-time Markdown renderer's HTML.

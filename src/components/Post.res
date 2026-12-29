@@ -51,6 +51,23 @@ module Styles = {
       font-size: 0.85em;
       line-height: 1.0;
     }
+    .playground-example {
+      margin: 24px auto;
+      max-width: 480px;
+      iframe {
+        display: block;
+        width: 100%;
+        height: 480px;
+        border: 1px solid color-mix(in srgb, currentColor 20%, transparent);
+        border-radius: 8px;
+        box-sizing: border-box;
+      }
+      figcaption {
+        margin-top: 8px;
+        font-size: 14px;
+        text-align: center;
+      }
+    }
     table {width: 100%; text-align: center}
     table thead th {
       background-color: #000;
