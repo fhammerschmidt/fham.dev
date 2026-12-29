@@ -1,8 +1,23 @@
-:root { color-scheme: light dark; --accent: #e6484f; --page: #fff; --ink: #333; --muted: #727272; --line: #dedede; --panel: #f7f7f7; font: 13px/1.45 system-ui, sans-serif; }
-@media (prefers-color-scheme: dark) { :root { --page: #121212; --ink: #f0f0f0; --muted: #b1b1b1; --line: #363636; --panel: #1d1d1d; } }
+:root { color-scheme: light dark; --accent: #e6484f; --page: #fff; --ink: #333; --muted: #727272; --line: #dedede; --panel: #f7f7f7; --keyword: #b73546; --string: #15663d; --constructor: #96620d; --builtin: #7050a1; --number: #1762a1; --operator: #526078; font: 13px/1.45 system-ui, sans-serif; }
+/* Literal palettes work even in browsers without adaptive color functions. Keep the root's
+   color-scheme inherited from the host, so the iframe canvas stays transparent. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --page: #121212; --ink: #f0f0f0; --muted: #b1b1b1; --line: #363636; --panel: #1d1d1d; --keyword: #ff8291; --string: #a7d6a8; --constructor: #f2c56c; --builtin: #c9acf1; --number: #8bc8ff; --operator: #b0bcd5; }
+}
+:root[data-theme="dark"] { --page: #121212; --ink: #f0f0f0; --muted: #b1b1b1; --line: #363636; --panel: #1d1d1d; --keyword: #ff8291; --string: #a7d6a8; --constructor: #f2c56c; --builtin: #c9acf1; --number: #8bc8ff; --operator: #b0bcd5; }
+/* Keep the iframe canvas in the host's scheme, even with an explicit panel theme. */
+:root[data-theme="light"] :is(body:not(.embedded), .playground) { color-scheme: light; }
+:root[data-theme="dark"] :is(body:not(.embedded), .playground) { color-scheme: dark; }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--page); color: var(--ink); }
-.playground { display: grid; grid-template-rows: auto minmax(0, .9fr) minmax(0, 1.1fr) auto; gap: 8px; padding: 12px; height: 100dvh; max-width: 900px; margin: auto; }
+body.embedded { background: transparent; }
+.playground.embedded { padding: 0; gap: 6px; max-width: none; grid-template-rows: minmax(0, .9fr) minmax(0, 1.1fr); }
+.embedded .panel-heading { padding: 4px 6px; }
+.embedded .source-actions { flex-wrap: wrap; }
+.embedded .open-link { font-size: 11px; font-weight: 500; }
+.output-actions { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.embedded .output-actions { flex-wrap: wrap; justify-content: flex-end; gap: 4px 8px; }
+.playground { display: grid; grid-template-rows: auto minmax(0, .9fr) minmax(0, 1.1fr) auto; gap: 8px; padding: 12px; height: 100vh; height: 100dvh; max-width: 900px; margin: auto; }
 .topbar, .panel-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .brand { display: flex; align-items: center; gap: 5px; font-weight: 650; font-size: 15px; white-space: nowrap; }
 .mark { color: var(--accent); width: 24px; height: 24px; flex: none; }
@@ -25,42 +40,37 @@ textarea:focus-visible { outline: 2px solid var(--accent); }
 .result { white-space: pre-wrap; overflow-wrap: anywhere; }
 .error { color: var(--accent); }
 footer { color: var(--muted); font-size: 10px; text-align: center; }
-@media (min-width: 760px) { .playground { grid-template-columns: repeat(2, minmax(0,1fr)); grid-template-rows: auto minmax(0,1fr) auto; } .topbar, footer { grid-column: 1 / -1; } }
+@media (min-width: 760px) { .playground { grid-template-columns: repeat(2, minmax(0,1fr)); grid-template-rows: auto minmax(0,1fr) auto; } .playground.embedded { grid-template-rows: minmax(0, 1fr); } .topbar, footer { grid-column: 1 / -1; } }
 @media (max-width: 360px) { .playground { padding: 7px; gap: 6px; } .brand { font-size: 13px; } .mark { width: 20px; height: 20px; } }
 .comment { color: var(--muted); }
-.keyword { color: #b73546; font-weight: 600; }
-.string { color: #15663d; }
-@media (prefers-color-scheme: dark) { .keyword { color: #ff8291; } .string { color: #a7d6a8; } }
+.keyword { color: var(--keyword); font-weight: 600; }
+.string { color: var(--string); }
 
-.warning { color: #96620d; }
-@media (prefers-color-scheme: dark) { .warning { color: #f2c56c; } }
+.warning { color: var(--constructor); }
 
 /* Keep the real textarea for editing, selection, focus and accessibility.
    Both layers have identical text metrics and scroll position. */
 .source-editor { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); min-width: 0; min-height: 0; overflow: hidden; }
 .source-editor > pre, .source-editor > textarea { grid-area: 1 / 1; width: 100%; height: 100%; min-width: 0; white-space: pre-wrap; overflow-wrap: anywhere; word-break: normal; font-weight: normal; letter-spacing: 0; font-variant-ligatures: none; scrollbar-gutter: stable; }
-.source-highlight { pointer-events: none; user-select: none; }
-.source-editor > textarea { position: relative; color: transparent; -webkit-text-fill-color: transparent; caret-color: var(--ink); background: transparent; }
-.source-editor > textarea::selection { color: transparent; background: color-mix(in srgb, var(--accent) 25%, transparent); }
-.source-keyword { color: #b73546; }
-.source-builtin, .source-attribute { color: #7050a1; }
-.source-constructor { color: #96620d; }
-.source-string { color: #15663d; }
-.source-number { color: #1762a1; }
-.source-comment { color: var(--muted); }
-.source-operator { color: #526078; }
-@media (prefers-color-scheme: dark) {
-  .source-keyword { color: #ff8291; }
-  .source-builtin, .source-attribute { color: #c9acf1; }
-  .source-constructor { color: #f2c56c; }
-  .source-string { color: #a7d6a8; }
-  .source-number { color: #8bc8ff; }
-  .source-operator { color: #b0bcd5; }
+.source-highlight { display: none; pointer-events: none; user-select: none; }
+@supports (display: grid) {
+  .source-highlight { display: block; }
+  .source-editor > textarea { position: relative; color: transparent; -webkit-text-fill-color: transparent; caret-color: var(--ink); background: transparent; }
+  .source-editor > textarea::selection { color: transparent; background: rgba(230, 72, 79, .25); background: color-mix(in srgb, var(--accent) 25%, transparent); }
 }
+.source-keyword { color: var(--keyword); }
+.source-builtin, .source-attribute { color: var(--builtin); }
+.source-constructor { color: var(--constructor); }
+.source-string { color: var(--string); }
+.source-number { color: var(--number); }
+.source-comment { color: var(--muted); }
+.source-operator { color: var(--operator); }
 @media (forced-colors: active) {
   .source-highlight { display: none; }
   .source-editor > textarea { color: CanvasText; -webkit-text-fill-color: CanvasText; }
 }
+/* Text stays readable when an explicit theme differs from the host. */
+.embedded :is(.error, .react-toggle[aria-pressed="true"], .open-link:hover) { color: var(--keyword); }
 
 /* The experimental completion panel is present only on the explicit preview route. */
 .preview .source-editor { position: relative; }

@@ -4,6 +4,8 @@ type document
 external getElementById: (document, string) => option<Dom.element> = "getElementById"
 @send @return(nullable)
 external getAttribute: (Dom.element, string) => option<string> = "getAttribute"
+@val external root: Dom.element = "document.documentElement"
+@send external setAttribute: (Dom.element, string, string) => unit = "setAttribute"
 @val external search: string = "window.location.search"
 @val external pathname: string = "window.location.pathname"
 @val @scope(("window", "location")) external navigate: string => unit = "assign"
@@ -103,6 +105,8 @@ module App = {
   let make = () => {
     let (initial, selectedVersion) = PlaygroundLink.read(search)
     let react = PlaygroundLink.reactEnabled(search)
+    let theme = PlaygroundLink.theme(search)
+    root->setAttribute("data-theme", PlaygroundLink.themeId(theme))
     let preview = pathname->String.includes("/preview/")
     let version = preview ? PlaygroundConfig.Preview : selectedVersion
     let source = Signal.make(initial)
@@ -283,27 +287,35 @@ module App = {
       None
     }
 
-    <main class={preview ? "playground preview" : "playground"}>
-      <header class="topbar">
-        <div class="brand">
-          <PipeMark class="mark" />
-          {s(preview ? "ReScript Preview" : "ReScript Playground")}
-        </div>
-        <a
-          class="open-link"
-          target="_blank"
-          attrs=[("rel", "noopener noreferrer")]
-          href={() =>
-            PlaygroundLink.href(
-              ~path=preview || embedded ? "/playground/" : "/playground/embed/",
-              ~source=Signal.get(source),
-              ~react,
-              ~version=preview ? PlaygroundConfig.Alpha : version,
-            )}
-        >
-          {s(preview ? "Released playground" : embedded ? "Open full" : "Embed link")}
-        </a>
-      </header>
+    let openLink =
+      <a
+        class="open-link"
+        target="_blank"
+        attrs=[("rel", "noopener noreferrer")]
+        href={() =>
+          PlaygroundLink.href(
+            ~path=preview || embedded ? "/playground/" : "/playground/embed/",
+            ~source=Signal.get(source),
+            ~react,
+            ~theme,
+            ~version=preview ? PlaygroundConfig.Alpha : version,
+          )}
+      >
+        {s(preview ? "Released playground" : embedded ? "Open full" : "Embed link")}
+      </a>
+
+    <main class={preview ? "playground preview" : embedded ? "playground embedded" : "playground"}>
+      {if !embedded {
+        <header class="topbar">
+          <div class="brand">
+            <PipeMark class="mark" />
+            {s(preview ? "ReScript Preview" : "ReScript Playground")}
+          </div>
+          {openLink}
+        </header>
+      } else {
+        View.empty()
+      }}
       <section class="panel source-panel">
         <div class="panel-heading">
           <label for_="source"> {s("ReScript")} </label>
@@ -343,6 +355,7 @@ module App = {
                     : "/playground/",
                   ~source=Signal.peek(source),
                   ~react=!react,
+                  ~theme,
                   ~version,
                 )->navigate}
             >
@@ -359,6 +372,7 @@ module App = {
                     ~path=embedded ? "/playground/embed/" : "/playground/",
                     ~source=Signal.peek(source),
                     ~react,
+                    ~theme,
                     ~version=next,
                   )->navigate
                 }
@@ -419,19 +433,24 @@ module App = {
       </section>
       <section class="panel output-panel">
         <div class="panel-heading">
-          <h2> {s("JavaScript")} </h2>
-          <span class="status" attrs=[("role", "status")]>
-            {View.signalText(() =>
-              switch Signal.get(state) {
-              | Loading => "Loading compiler…"
-              | Compiling => "Compiling…"
-              | Compiled(_, []) => "Compiled ✓"
-              | Compiled(_, _) => "Warnings"
-              | Failed(_) => "Error"
-              | Unavailable(_) => "Unavailable"
-              }
-            )}
-          </span>
+          <h2 title="Compiled locally in your browser. Generated JavaScript is never executed.">
+            {s("JavaScript")}
+          </h2>
+          <div class="output-actions">
+            <span class="status" attrs=[("role", "status")]>
+              {View.signalText(() =>
+                switch Signal.get(state) {
+                | Loading => "Loading compiler…"
+                | Compiling => "Compiling…"
+                | Compiled(_, []) => "Compiled ✓"
+                | Compiled(_, _) => "Warnings"
+                | Failed(_) => "Error"
+                | Unavailable(_) => "Unavailable"
+                }
+              )}
+            </span>
+            {embedded ? openLink : View.empty()}
+          </div>
         </div>
         <pre
           class={() =>
@@ -456,13 +475,17 @@ module App = {
           )}
         </pre>
       </section>
-      <footer>
-        {s(
-          preview
-            ? "Experimental PR compiler · Complete or Ctrl+Space, ↑/↓ then Tab · No JS execution"
-            : "Compiled locally in your browser. Generated JavaScript is never executed.",
-        )}
-      </footer>
+      {if !embedded {
+        <footer>
+          {s(
+            preview
+              ? "Experimental PR compiler · Complete or Ctrl+Space, ↑/↓ then Tab · No JS execution"
+              : "Compiled locally in your browser. Generated JavaScript is never executed.",
+          )}
+        </footer>
+      } else {
+        View.empty()
+      }}
     </main>
   }
 }

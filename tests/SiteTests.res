@@ -285,6 +285,48 @@ describe("compiler-only playground", () => {
     )
   })
 
+  test("only the compact embed starts with a transparent canvas", () => {
+    expect(allNodes(landing)->findTag("body")->attribute("class"))->toBe(None)
+    expect(allNodes(embed)->findTag("body")->attribute("class"))->toBe(Some("embedded"))
+  })
+  test("embedded palettes and editor remain usable without modern color functions", () => {
+    let path =
+      allNodes(embed)
+      ->Array.find(node => tag(node, "link") && attribute(node, "rel") == Some("stylesheet"))
+      ->Option.flatMap(node => attribute(node, "href"))
+      ->Option.getOrThrow
+    let css = html(path)
+    expect(css->String.includes("light-dark("))->toBe(false)
+    expect(css)->toContain("--panel: #f7f7f7;")
+    expect(css)->toContain("--panel: #1d1d1d;")
+    expect(css)->toContain("@media (prefers-color-scheme: dark)")
+    expect(css)->toContain(":root[data-theme=\"dark\"]")
+    expect(css)->toContain("@supports (display: grid)")
+  })
+  test("explicit themes roundtrip without changing code, version or React preference", () => {
+    expect(PlaygroundLink.theme(""))->toBe(PlaygroundLink.Auto)
+    expect(PlaygroundLink.theme("?theme=auto"))->toBe(Auto)
+    expect(PlaygroundLink.theme("?theme=unexpected"))->toBe(Auto)
+    [PlaygroundLink.Light, Dark]->Array.forEach(
+      theme => {
+        let source = "let x = 1"
+        let href = PlaygroundLink.href(
+          ~path="/playground/embed/",
+          ~source,
+          ~react=true,
+          ~theme,
+          ~version=Stable,
+        )
+        let query = href->String.slice(~start=href->String.indexOf("?"))
+        expect(PlaygroundLink.theme(query))->toBe(theme)
+        expect(PlaygroundLink.reactEnabled(query))->toBe(true)
+        let (decoded, version) = PlaygroundLink.read(query)
+        expect(decoded)->toBe(source)
+        expect(version)->toBe(Stable)
+      },
+    )
+  })
+
   test("share links preserve Unicode source and restrict compiler versions", () => {
     let source = `let message = "Grüße, ReScript ♥"`
     let href = PlaygroundLink.href(~path="/playground/embed/", ~source, ~version=Stable)

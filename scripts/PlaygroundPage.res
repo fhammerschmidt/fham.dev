@@ -61,7 +61,7 @@ ${card}
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' ${sources}; style-src 'self'; style-src-attr 'unsafe-hashes' 'sha256-tcbDxjMo+xKqM21aCGYbs/QAJqB7yUXC06oPWDapBgc='; img-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
 <link rel="stylesheet" href="${stylesheet}">
 </head>
-<body>
+<body${embedded ? " class=\"embedded\"" : ""}>
 <div id="app"${workerAttr}><noscript>Enable JavaScript to compile ReScript in your browser. <a href="${image}">View the example.</a></noscript></div>
 <script src="${script}" defer></script>
 </body>
