@@ -33,6 +33,15 @@ let offsetAt = (source, position: position) => {
   }
 }
 
+// Ask the semantic compiler at the same triggers as dotted module/member access.
+let shouldTrigger = (~source, ~cursor) =>
+  if cursor <= 0 || cursor > source->String.length {
+    false
+  } else {
+    let trailing = source->String.slice(~start=max(0, cursor - 2), ~end=cursor)
+    trailing->String.endsWith(".") || trailing === "->"
+  }
+
 // This small editor does not implement snippets or multi-edit actions.
 let candidate = (item: item) =>
   if (

@@ -735,6 +735,25 @@ describe("experimental semantic completion", () => {
     expect(previewHref)->toContain("version=v13.0.0-alpha.9")
     expect(previewHref->String.includes("react="))->toBe(false)
   })
+  test("automatic completion recognizes dot and pipe at the caret", () => {
+    let cases = [
+      ("Array.", 6, true),
+      ("arr->", 5, true),
+      ("arr-", 4, false),
+      ("x >", 3, false),
+      ("->suffix", 2, true),
+      ("arr->ma", 7, false),
+      ("arr->ma", 5, true),
+      ("😀arr->", 7, true),
+      ("", 0, false),
+      ("->", 1, false),
+      ("->", 3, false),
+    ]
+    cases->Array.forEach(
+      ((source, cursor, expected)) =>
+        expect(PlaygroundAnalysis.shouldTrigger(~source, ~cursor))->toBe(expected),
+    )
+  })
   test("replacement uses UTF-16 offsets and rejects mismatched ranges", () => {
     let source = "let x = \"😀\"; let a = Array.mazz"
     let cursor = source->String.length - 2
