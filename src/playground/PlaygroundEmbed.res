@@ -62,13 +62,13 @@ type state =
 
 type compiler = Released(PlaygroundCompiler.compiler) | Preview(PreviewClient.t)
 
-let load = async (~version, ~workerPath, ~react) =>
+let load = async (~version, ~workerPath) =>
   switch version {
   | PlaygroundConfig.Preview =>
     let path = workerPath->Option.getOrThrow(~message="Preview worker unavailable")
     let client = PreviewClient.make(path)
     try {
-      switch await client.request(Initialize(react)) {
+      switch await client.request(Initialize) {
       | Initialized => Preview(client)
       | _ => panic("Unexpected preview response")
       }
@@ -77,7 +77,7 @@ let load = async (~version, ~workerPath, ~react) =>
       client.dispose()
       throw(error)
     }
-  | version => Released(await PlaygroundCompiler.load(~react, version))
+  | version => Released(await PlaygroundCompiler.load(version))
   }
 
 let compile = async (compiler, source) =>
@@ -104,7 +104,6 @@ module App = {
   @jsx.component
   let make = () => {
     let (initial, selectedVersion) = PlaygroundLink.read(search)
-    let react = PlaygroundLink.reactEnabled(search)
     let theme = PlaygroundLink.theme(search)
     root->setAttribute("data-theme", PlaygroundLink.themeId(theme))
     let preview = pathname->String.includes("/preview/")
@@ -146,7 +145,7 @@ module App = {
       let active = ref(true)
       let run = async () => {
         try {
-          let instance = await load(~version, ~workerPath, ~react)
+          let instance = await load(~version, ~workerPath)
           if active.contents {
             Signal.set(compiler, Some(instance))
           } else {
@@ -296,7 +295,6 @@ module App = {
           PlaygroundLink.href(
             ~path=preview || embedded ? "/playground/" : "/playground/embed/",
             ~source=Signal.get(source),
-            ~react,
             ~theme,
             ~version=preview ? PlaygroundConfig.Alpha : version,
           )}
@@ -339,28 +337,6 @@ module App = {
             >
               {s("Format")}
             </button>
-            <button
-              class="react-toggle"
-              ariaLabel="React bindings"
-              attrs=[
-                ("aria-pressed", Bool.toString(react)),
-                ("title", "Load optional React and ReactDOM bindings (no JavaScript execution)"),
-              ]
-              onClick={_ =>
-                PlaygroundLink.href(
-                  ~path=preview
-                    ? "/playground/preview/"
-                    : embedded
-                    ? "/playground/embed/"
-                    : "/playground/",
-                  ~source=Signal.peek(source),
-                  ~react=!react,
-                  ~theme,
-                  ~version,
-                )->navigate}
-            >
-              {s(react ? "React ✓" : "React +")}
-            </button>
             <select
               class="version"
               ariaLabel="Compiler version"
@@ -371,7 +347,6 @@ module App = {
                   PlaygroundLink.href(
                     ~path=embedded ? "/playground/embed/" : "/playground/",
                     ~source=Signal.peek(source),
-                    ~react,
                     ~theme,
                     ~version=next,
                   )->navigate
@@ -467,8 +442,6 @@ module App = {
                 <span class="warning"> {s(warnings->Array.join("\n\n") ++ "\n\n")} </span>,
                 highlight(code),
               ])
-            | Failed(message) if !react && message->String.includes("React") =>
-              s(message ++ "\n\nReact bindings are optional. Press React + to enable them.")
             | Failed(message) | Unavailable(message) => s(message)
             | Loading | Compiling => s("Waiting for compilation…")
             }

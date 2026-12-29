@@ -58,13 +58,10 @@ let makeInstance = version => {
   instance
 }
 
-let load = async (~react, version) => {
+let load = async version => {
   let root = PlaygroundConfig.compilerRoot(version)
   await loadScript(root ++ "/compiler.js")
-  let libraries = PlaygroundConfig.libraries(~react, version)
-  for i in 0 to libraries->Array.length - 1 {
-    await loadScript(root ++ "/" ++ libraries->Array.getUnsafe(i))
-  }
+  await loadScript(root ++ "/" ++ PlaygroundConfig.stdlib)
   makeInstance(version)
 }
 

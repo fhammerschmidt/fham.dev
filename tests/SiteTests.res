@@ -273,6 +273,9 @@ describe("compiler-only playground", () => {
     expect(source(embed))->toBe(bundle)
     expect(bundle)->toContain("/playground/PlaygroundEmbed.res-")
     expect(stat(Path.join("dist", bundle))->statIsFile)->toBe(true)
+    expect(html(bundle)->String.includes("@rescript/react/"))->toBe(false)
+    expect(html(bundle)->String.includes("React bindings"))->toBe(false)
+    expect(html(bundle))->toContain("compiler-builtins/cmij.js")
     [landing, embed]->Array.forEach(
       path => {
         let all = allNodes(path)
@@ -303,23 +306,16 @@ describe("compiler-only playground", () => {
     expect(css)->toContain(":root[data-theme=\"dark\"]")
     expect(css)->toContain("@supports (display: grid)")
   })
-  test("explicit themes roundtrip without changing code, version or React preference", () => {
+  test("explicit themes roundtrip without changing code or version", () => {
     expect(PlaygroundLink.theme(""))->toBe(PlaygroundLink.Auto)
     expect(PlaygroundLink.theme("?theme=auto"))->toBe(Auto)
     expect(PlaygroundLink.theme("?theme=unexpected"))->toBe(Auto)
     [PlaygroundLink.Light, Dark]->Array.forEach(
       theme => {
         let source = "let x = 1"
-        let href = PlaygroundLink.href(
-          ~path="/playground/embed/",
-          ~source,
-          ~react=true,
-          ~theme,
-          ~version=Stable,
-        )
+        let href = PlaygroundLink.href(~path="/playground/embed/", ~source, ~theme, ~version=Stable)
         let query = href->String.slice(~start=href->String.indexOf("?"))
         expect(PlaygroundLink.theme(query))->toBe(theme)
-        expect(PlaygroundLink.reactEnabled(query))->toBe(true)
         let (decoded, version) = PlaygroundLink.read(query)
         expect(decoded)->toBe(source)
         expect(version)->toBe(Stable)
@@ -334,30 +330,21 @@ describe("compiler-only playground", () => {
     let (decoded, version) = PlaygroundLink.read(query)
     expect(decoded)->toBe(source)
     expect(version)->toBe(PlaygroundConfig.Stable)
-    expect(PlaygroundLink.reactEnabled(query))->toBe(false)
-    let reactHref = PlaygroundLink.href(
+    // Older links may carry react=1. The source survives, but new links omit it.
+    let legacyQuery = query ++ "&react=1&theme=dark"
+    let (legacySource, legacyVersion) = PlaygroundLink.read(legacyQuery)
+    expect(legacySource)->toBe(source)
+    expect(legacyVersion)->toBe(Stable)
+    expect(PlaygroundLink.theme(legacyQuery))->toBe(Dark)
+    let canonical = PlaygroundLink.href(
       ~path="/playground/embed/",
-      ~source,
-      ~react=true,
-      ~version=Stable,
+      ~source=legacySource,
+      ~version=legacyVersion,
+      ~theme=PlaygroundLink.theme(legacyQuery),
     )
-    let reactQuery = reactHref->String.slice(~start=reactHref->String.indexOf("?"))
-    expect(PlaygroundLink.reactEnabled(reactQuery))->toBe(true)
-    let (reactSource, reactVersion) = PlaygroundLink.read(reactQuery)
-    expect(reactSource)->toBe(source)
-    expect(reactVersion)->toBe(PlaygroundConfig.Stable)
-    expect(PlaygroundLink.reactEnabled("?react=true"))->toBe(false)
-    expect(PlaygroundLink.reactEnabled("?react=0"))->toBe(false)
-    let libraries = (~react, version) =>
-      PlaygroundConfig.libraries(~react, version)->Array.join(",")
-    expect(libraries(~react=false, Alpha))->toBe("compiler-builtins/cmij.js")
-    expect(libraries(~react=false, Stable))->toBe("compiler-builtins/cmij.js")
-    expect(libraries(~react=true, Alpha))->toBe(
-      "compiler-builtins/cmij.js,@rescript/react/cmij.js,@rescript/react-dom/cmij.js",
-    )
-    expect(libraries(~react=true, Stable))->toBe(
-      "compiler-builtins/cmij.js,@rescript/react/cmij.js",
-    )
+    expect(canonical->String.includes("react="))->toBe(false)
+    expect(canonical)->toContain("theme=dark")
+    expect(PlaygroundConfig.stdlib)->toBe("compiler-builtins/cmij.js")
     let (_, invalidVersion) = PlaygroundLink.read("?version=https://other.example/bundle")
     expect(invalidVersion)->toBe(PlaygroundConfig.Alpha)
     let (invalidSource, _) = PlaygroundLink.read("?code=b:%25")
@@ -404,9 +391,7 @@ describe("interactive article", () => {
     expect(source)->toContain("type tile = Wall | Dot(int) | Ghost")
     expect(source)->toContain("let score = eat(Dot(10))")
     expect(version)->toBe(PlaygroundConfig.Alpha)
-    expect(PlaygroundLink.reactEnabled(src->String.slice(~start=src->String.indexOf("?"))))->toBe(
-      false,
-    )
+    expect(src->String.includes("react="))->toBe(false)
     expect(
       article->nodes->Array.some(node => tag(node, "a") && attribute(node, "href") == Some(src)),
     )->toBe(true)
@@ -740,22 +725,15 @@ describe("experimental semantic completion", () => {
     expect(worker)->toContain("/playground/AnalysisWorker.res-")
     expect(Path.join("dist", worker)->stat->statIsFile)->toBe(true)
     expect(PlaygroundConfig.parseVersion(Some("v13.0.0-alpha.9")))->toBe(PlaygroundConfig.Alpha)
-    expect(PlaygroundConfig.libraries(~react=false, Preview))->toEqual([
-      "compiler-builtins/cmij.js",
-    ])
-    expect(PlaygroundConfig.libraries(~react=true, Preview))->toEqual([
-      "compiler-builtins/cmij.js",
-      "@rescript/react/cmij.js",
-      "@rescript/react-dom/cmij.js",
-    ])
+    expect(html(worker)->String.includes("@rescript/react/"))->toBe(false)
+    expect(html(worker))->toContain("compiler-builtins/cmij.js")
     let previewHref = PlaygroundLink.href(
       ~path="/playground/preview/",
       ~source="let x = 1",
-      ~react=true,
       ~version=Preview,
     )
     expect(previewHref)->toContain("version=v13.0.0-alpha.9")
-    expect(previewHref)->toContain("react=1")
+    expect(previewHref->String.includes("react="))->toBe(false)
   })
   test("replacement uses UTF-16 offsets and rejects mismatched ranges", () => {
     let source = "let x = \"😀\"; let a = Array.mazz"
