@@ -4,6 +4,21 @@
 @val external clearTimeout: int => unit = "clearTimeout"
 type target = {value: string}
 @get external eventTarget: Dom.event => target = "target"
+@get external scrollTop: Dom.element => float = "scrollTop"
+@get external scrollLeft: Dom.element => float = "scrollLeft"
+@set external setScrollTop: (Dom.element, float) => unit = "scrollTop"
+@set external setScrollLeft: (Dom.element, float) => unit = "scrollLeft"
+@send
+external addEventListener: (Dom.element, string, Dom.event => unit) => unit = "addEventListener"
+@send
+external removeEventListener: (Dom.element, string, Dom.event => unit) => unit =
+  "removeEventListener"
+@val external requestAnimationFrame: (unit => unit) => int = "requestAnimationFrame"
+
+let syncScroll = (editor, overlay) => {
+  overlay->setScrollTop(editor->scrollTop)
+  overlay->setScrollLeft(editor->scrollLeft)
+}
 
 @send external splitTokens: (string, RegExp.t) => array<string> = "split"
 
@@ -38,6 +53,27 @@ module App = {
     let (initial, version) = PlaygroundLink.read(search)
     let source = Signal.make(initial)
     let state = Signal.make(Loading)
+    let editor = View.Ref.make()
+    let overlay = View.Ref.make()
+    let highlighted = Computed.make(() => {
+      let text = Signal.get(source)
+      // A zero-width final character preserves the last empty textarea line.
+      [...SourceHighlight.render(text), s("\u200b")]
+    })
+    let syncEditor = () =>
+      switch (View.Ref.peek(editor), View.Ref.peek(overlay)) {
+      | (Some(editor), Some(overlay)) => syncScroll(editor, overlay)
+      | _ => ()
+      }
+    View.onMount(() => {
+      switch View.Ref.peek(editor) {
+      | Some(element) =>
+        let listener = _ => syncEditor()
+        element->addEventListener("scroll", listener)
+        View.onCleanup(() => element->removeEventListener("scroll", listener))
+      | None => ()
+      }
+    })
     let compiler = Signal.make(None)
     let otherVersion = switch version {
     | Alpha => PlaygroundConfig.Stable
@@ -122,17 +158,26 @@ module App = {
             {s(PlaygroundConfig.versionId(version)->String.slice(~start=1))}
           </a>
         </div>
-        <textarea
-          id="source"
-          value={MaybeSignal.reactive(source)}
-          attrs=[
-            ("spellcheck", "false"),
-            ("autocapitalize", "off"),
-            ("autocomplete", "off"),
-            ("maxlength", Int.toString(PlaygroundLink.limit)),
-          ]
-          onInput={event => Signal.set(source, (event->eventTarget).value)}
-        />
+        <div class="source-editor">
+          <pre class="source-highlight" ref=overlay ariaHidden=true>
+            {View.signalFragment(highlighted)}
+          </pre>
+          <textarea
+            id="source"
+            ref=editor
+            value={MaybeSignal.reactive(source)}
+            attrs=[
+              ("spellcheck", "false"),
+              ("autocapitalize", "off"),
+              ("autocomplete", "off"),
+              ("maxlength", Int.toString(PlaygroundLink.limit)),
+            ]
+            onInput={event => {
+              Signal.set(source, (event->eventTarget).value)
+              requestAnimationFrame(syncEditor)->ignore
+            }}
+          />
+        </div>
       </section>
       <section class="panel output-panel">
         <div class="panel-heading">
