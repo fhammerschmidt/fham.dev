@@ -168,6 +168,8 @@ module Styles = {
 
 type page = {
   path: array<string>,
+  language: Language.t,
+  alternate: option<string>,
   title: string,
   canonical: string,
   posts: array<Content.post>,
@@ -175,12 +177,12 @@ type page = {
 
 let content = (page: page) =>
   switch page.path {
-  | [] => <Home posts=page.posts />
-  | ["about"] => <About />
-  | ["blog"] => <BlogPostList posts=page.posts />
+  | [] => <Home posts=page.posts language=page.language />
+  | ["about"] => <About language=page.language />
+  | ["blog"] => <BlogPostList posts=page.posts language=page.language />
   | ["blog", slug] =>
     switch page.posts->Array.find(post => post.slug == slug) {
-    | Some(post) => <Post post />
+    | Some(post) => <Post post language=page.language />
     | None => View.fragment([])
     }
   | _ => View.fragment([])
@@ -188,7 +190,10 @@ let content = (page: page) =>
 
 // Xote escapes text nodes, including script data. Insert this constant, non-executable
 // JSON rule into the generated head without HTML-escaping it.
-let speculationRules = `<script type="speculationrules">{"prefetch":[{"where":{"and":[{"href_matches":["/","/blog","/blog/","/about","/about/","/blog/:slug/"]},{"not":{"selector_matches":"a[download], a[href*='#'], a[target]:not([target='_self'])"}}]},"eagerness":"moderate"}]}</script>`
+let speculationRules = language => {
+  let prefix = Language.prefix(language)
+  `<script type="speculationrules">{"prefetch":[{"where":{"and":[{"href_matches":["${prefix}/","${prefix}/blog","${prefix}/blog/","${prefix}/about","${prefix}/about/","${prefix}/blog/:slug/"]},{"not":{"selector_matches":"a[download], a[href*='#'], a[target]:not([target='_self'])"}}]},"eagerness":"moderate"}]}</script>`
+}
 
 // Render each page body first so Emotion has collected its CSS before linking the stylesheet.
 let render = page => {
@@ -196,35 +201,30 @@ let render = page => {
     <body>
       <div id="root">
         <div class=Styles.wrapper>
-          <Header path=page.path />
+          <Header path=page.path language=page.language alternate=page.alternate />
           <div> {content(page)} </div>
         </div>
-        <Footer />
+        <Footer language=page.language />
       </div>
     </body>
   )
   stylesheetHref => {
-    let playground = switch page.path {
-    | ["blog", slug] =>
-      page.posts->Array.find(post => post.slug == slug)->Option.flatMap(post => post.playground)
+    let post = switch page.path {
+    | ["blog", slug] => page.posts->Array.find(post => post.slug == slug)
     | _ => None
     }
+    let playground = post->Option.flatMap(post => post.playground)
+    let description = playground->Option.mapOr(
+      post
+      ->Option.flatMap(post => post.description)
+      ->Option.getOr(Language.siteDescription(page.language)),
+      card => card.description,
+    )
     let head = SSR.renderToString(() =>
       <head>
         <title> {s(page.title)} </title>
         <meta attrs=[("charset", "UTF-8")] />
-        <meta
-          name="description"
-          attrs=[
-            (
-              "content",
-              playground->Option.mapOr(
-                "Web- and mobile app developer. ReScript. React. React-Native.",
-                card => card.description,
-              ),
-            ),
-          ]
-        />
+        <meta name="description" attrs=[("content", description)] />
         <meta
           name="viewport"
           attrs=[
@@ -235,7 +235,17 @@ let render = page => {
           ]
         />
         {switch playground {
-        | None => <meta name="twitter:card" attrs=[("content", "summary_large_image")] />
+        | None =>
+          switch page.language {
+          | En => <meta name="twitter:card" attrs=[("content", "summary_large_image")] />
+          | De =>
+            View.fragment([
+              <meta name="twitter:card" attrs=[("content", "summary_large_image")] />,
+              <meta attrs=[("property", "og:title"), ("content", page.title)] />,
+              <meta attrs=[("property", "og:description"), ("content", description)] />,
+              <meta attrs=[("property", "og:url"), ("content", page.canonical)] />,
+            ])
+          }
         | Some(card) =>
           View.fragment([
             <meta name="twitter:card" attrs=[("content", "player")] />,
@@ -248,7 +258,16 @@ let render = page => {
             <meta name="twitter:image" attrs=[("content", card.image)] />,
             <meta
               name="twitter:image:alt"
-              attrs=[("content", "The interactive ReScript example and its generated JavaScript")]
+              attrs=[
+                (
+                  "content",
+                  Language.text(
+                    page.language,
+                    ~en="The interactive ReScript example and its generated JavaScript",
+                    ~de="Das interaktive ReScript-Beispiel und das daraus erzeugte JavaScript",
+                  ),
+                ),
+              ]
             />,
             <meta attrs=[("property", "og:title"), ("content", page.title)] />,
             <meta attrs=[("property", "og:description"), ("content", card.description)] />,
@@ -260,12 +279,45 @@ let render = page => {
         }}
         <meta attrs=[("property", "og:type"), ("content", "website")] />
         <link attrs=[("rel", "canonical")] href=page.canonical />
+        {switch page.alternate {
+        | None => View.empty()
+        | Some(path) => {
+            let alternate = Language.siteUrl ++ path
+            let english = page.language == En ? page.canonical : alternate
+            View.fragment([
+              <link
+                attrs=[("rel", "alternate"), ("hreflang", Language.tag(page.language))]
+                href=page.canonical
+              />,
+              <link
+                attrs=[
+                  ("rel", "alternate"),
+                  ("hreflang", Language.tag(Language.other(page.language))),
+                ]
+                href=alternate
+              />,
+              <link attrs=[("rel", "alternate"), ("hreflang", "x-default")] href=english />,
+            ])
+          }
+        }}
+        {switch page.language {
+        | En => View.empty()
+        | De =>
+          <link
+            attrs=[
+              ("rel", "alternate"),
+              ("type", "application/rss+xml"),
+              ("title", "fham.dev – Deutsch"),
+            ]
+            href="/de/api/blog/feeds/desc/feed.xml"
+          />
+        }}
         <link
           attrs=[("rel", "icon"), ("type", "image/svg+xml"), ("sizes", "any")] href="/favicon.svg"
         />
         <link attrs=[("rel", "stylesheet")] href=stylesheetHref />
       </head>
-    )->String.replace("</head>", speculationRules ++ "</head>")
-    `<!DOCTYPE html><html lang="en">${head}${body}</html>`
+    )->String.replace("</head>", speculationRules(page.language) ++ "</head>")
+    `<!DOCTYPE html><html lang="${Language.tag(page.language)}">${head}${body}</html>`
   }
 }

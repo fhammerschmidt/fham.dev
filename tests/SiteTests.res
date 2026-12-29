@@ -226,6 +226,8 @@ describe("static Xote output", () => {
     let all =
       App.render({
         path: ["blog", "example"],
+        language: En,
+        alternate: None,
         title: "A & B <title>",
         canonical: "https://fham.dev/blog/example/",
         posts: [
@@ -390,5 +392,139 @@ let compare = tile < 50`
           ->Array.join(""),
         )->toBe(source),
     )
+  })
+})
+
+describe("bilingual static blog", () => {
+  let suffixes = [
+    "",
+    "about/",
+    "blog/",
+    "blog/2024-11-29-bun-run-init-res-mjs/",
+    "blog/i-rescripted-my-blog-instead-of-writing-on-it/",
+    "blog/this-code-block-is-alive/",
+  ]
+  let canonical = all =>
+    all
+    ->Array.find(node => tag(node, "link") && attribute(node, "rel") == Some("canonical"))
+    ->Option.flatMap(node => attribute(node, "href"))
+  let alternate = (all, lang) =>
+    all
+    ->Array.find(node =>
+      tag(node, "link") &&
+      attribute(node, "rel") == Some("alternate") &&
+      attribute(node, "hreflang") == Some(lang)
+    )
+    ->Option.flatMap(node => attribute(node, "href"))
+  let meta = (all, name) =>
+    all
+    ->Array.find(node => tag(node, "meta") && attribute(node, "name") == Some(name))
+    ->Option.flatMap(node => attribute(node, "content"))
+
+  suffixes->Array.forEach(suffix =>
+    test(
+      "correct paired routes and static language links: " ++ suffix,
+      () => {
+        let en = allNodes(suffix ++ "index.html")
+        let de = allNodes("de/" ++ suffix ++ "index.html")
+        let enUrl = "https://fham.dev/" ++ suffix
+        let deUrl = "https://fham.dev/de/" ++ suffix
+        expect(en->findTag("html")->attribute("lang"))->toBe(Some("en"))
+        expect(de->findTag("html")->attribute("lang"))->toBe(Some("de"))
+        expect(canonical(en))->toBe(Some(enUrl))
+        expect(canonical(de))->toBe(Some(deUrl))
+        [en, de]->Array.forEach(
+          all => {
+            expect(alternate(all, "en"))->toBe(Some(enUrl))
+            expect(alternate(all, "de"))->toBe(Some(deUrl))
+            expect(alternate(all, "x-default"))->toBe(Some(enUrl))
+            let scripts = all->Array.filter(node => tag(node, "script"))
+            expect(scripts)->toHaveLength(1)
+            expect(scripts[0]->Option.flatMap(node => attribute(node, "type")))->toBe(
+              Some("speculationrules"),
+            )
+          },
+        )
+        expect(
+          en->Array.some(
+            node =>
+              tag(node, "a") &&
+              attribute(node, "hreflang") == Some("de") &&
+              attribute(node, "href") == Some("/de/" ++ suffix) &&
+              text(node)->String.includes("Deutsch"),
+          ),
+        )->toBe(true)
+        expect(
+          de->Array.some(
+            node =>
+              tag(node, "a") &&
+              attribute(node, "hreflang") == Some("en") &&
+              attribute(node, "href") == Some("/" ++ suffix) &&
+              text(node)->String.includes("English"),
+          ),
+        )->toBe(true)
+      },
+    )
+  )
+
+  test("translations keep exact article code and the authoritative compiler embed", () => {
+    let enFirst = allNodes("blog/" ++ firstSlug ++ "/index.html")->findTag("article")
+    let deFirst = allNodes("de/blog/" ++ firstSlug ++ "/index.html")->findTag("article")
+    expect(deFirst->nodes->findTag("code")->text)->toBe(enFirst->nodes->findTag("code")->text)
+    expect(deFirst->text)->toContain("Hallo, liebe Leserinnen und Leser!")
+    expect(deFirst->nodes->findTag("aside")->text)->toContain(
+      "Die deutsche Übersetzung dieses Beitrags wurde mit KI-Unterstützung erstellt",
+    )
+    expect(enFirst->nodes->Array.filter(node => tag(node, "aside")))->toHaveLength(0)
+    let en = allNodes("blog/this-code-block-is-alive/index.html")
+    let de = allNodes("de/blog/this-code-block-is-alive/index.html")
+    expect(de->findTag("title")->text)->toBe("Dieser Codeblock lebt - fham.dev")
+    expect(de->findTag("article")->text)->toContain("Punkte Pac-Man")
+    expect(de->findTag("article")->nodes->findTag("aside")->text)->toContain(
+      "von einem KI-Agenten entworfen, mit KI-Unterstützung ins Deutsche übersetzt",
+    )
+    expect(de->findTag("iframe")->attribute("src"))->toBe(en->findTag("iframe")->attribute("src"))
+    expect(meta(de, "twitter:player"))->toBe(meta(en, "twitter:player"))
+    expect(meta(de, "twitter:image"))->toBe(meta(en, "twitter:image"))
+    expect(meta(de, "twitter:description")->Option.getOrThrow)->toContain("Punktesammeln")
+    expect(de->findTag("iframe")->attribute("title"))->toBe(Some("Interaktives ReScript-Beispiel"))
+    expect(de->findTag("iframe")->attribute("sandbox"))->toBe(Some("allow-scripts allow-popups"))
+  })
+
+  test("German home, lists, date and feeds are localized without replacing English", () => {
+    let home = allNodes("de/index.html")
+    let latest = allNodes("de/blog/this-code-block-is-alive/index.html")
+    expect(home->findTag("article")->text)->toBe(latest->findTag("article")->text)
+    expect(home->findTag("header")->text)->toContain("Über mich")
+    expect(home->Array.some(node => tag(node, "div") && text(node) == "29.12.2026"))->toBe(true)
+    expect(
+      allNodes("index.html")->Array.some(node => tag(node, "div") && text(node) == "2026/12/29"),
+    )->toBe(true)
+    expect(
+      allNodes("de/blog/index.html")->Array.some(
+        node =>
+          tag(node, "a") && attribute(node, "href") == Some("/de/blog/this-code-block-is-alive/"),
+      ),
+    )->toBe(true)
+    // The historical filename AND slug aliases must stay in their own locale.
+    let enItem = html("api/blog/items/this-code-block-is-alive.json")->JSON.parseOrThrow
+    let deItem = html("de/api/blog/items/this-code-block-is-alive.json")->JSON.parseOrThrow
+    expect(jsonString(enItem, "title"))->toBe(Some("This code block is alive"))
+    expect(jsonString(deItem, "title"))->toBe(Some("Dieser Codeblock lebt"))
+    expect(html("api/blog/items/2026-12-29-this-code-block-is-alive.json"))->toBe(
+      html("api/blog/items/this-code-block-is-alive.json"),
+    )
+    expect(html("de/api/blog/items/2026-12-29-this-code-block-is-alive.json"))->toBe(
+      html("de/api/blog/items/this-code-block-is-alive.json"),
+    )
+    let deFeed = html("de/api/blog/feeds/desc/feed.xml")
+    let enFeed = html("api/blog/feeds/desc/feed.xml")
+    expect(deFeed)->toContain("<language>de</language>")
+    expect(deFeed)->toContain("https://fham.dev/de/blog/this-code-block-is-alive/")
+    expect(deFeed)->toContain("Dieser Codeblock lebt")
+    expect(enFeed)->toContain("https://fham.dev/blog/this-code-block-is-alive/")
+    expect(enFeed->String.includes("/de/blog/"))->toBe(false)
+    expect(html("sitemap.xml"))->toContain("https://fham.dev/de/blog/this-code-block-is-alive/")
+    expect(alternate(allNodes("404.html"), "de"))->toBe(None)
   })
 })

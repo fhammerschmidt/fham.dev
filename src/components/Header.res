@@ -7,12 +7,14 @@ module Styles = {
     align-items: center;
     flex-grow: 1;
     justify-content: space-between;
+    flex-wrap: wrap;
+    column-gap: 12px;
     color: inherit;
     padding: 20px;
-    @media (max-width: 600px): {
-      flex-direction: column;
+    @media (max-width: 600px) {
       justify-content: center;
-    },
+      row-gap: 6px;
+    }
   `
   let nav = css`
     display: flex;
@@ -52,12 +54,11 @@ module Styles = {
         animation: ${releaseHead} 1150ms linear both;
       }
     }
-    @media (max-width: 600px): {
-      flex-grow: 0;
-      flex-direction: column;
+    @media (max-width: 600px) {
+      flex: 0 0 100%;
+      justify-content: center;
       text-align: center;
-      margin-bottom: 10px;
-    },
+    }
   `
   let wordmark = css`
     display: flex;
@@ -105,6 +106,14 @@ module Styles = {
     color: inherit;
     :hover {${activeLink}}
   `
+  let languages = css`
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.9rem;
+    a { color: var(--primary-color); text-underline-offset: 3px; }
+  `
   let slash = css`         
     font-size: 2rem;
     user-select: none;
@@ -112,11 +121,11 @@ module Styles = {
 }
 
 @jsx.component
-let make = (~path: array<string>) => {
+let make = (~path: array<string>, ~language: Language.t, ~alternate: option<string>) => {
   let linkClass = name =>
     path[0] == Some(name) ? Emotion.cx(Styles.link, Styles.activeLink) : Styles.link
   <header class=Styles.container>
-    <a href="/" class=Styles.branding>
+    <a href={Language.href(language, "/")} class=Styles.branding>
       <Spacer height="10px" width="0" />
       <div class=Styles.wordmark>
         <h1 class=Styles.title>
@@ -127,9 +136,27 @@ let make = (~path: array<string>) => {
     </a>
     <Spacer height="20px" width="0" />
     <nav class=Styles.nav>
-      <a href="/blog" class={linkClass("blog")}> {"Blog"->s} </a>
+      <a href={Language.href(language, "/blog")} class={linkClass("blog")}> {"Blog"->s} </a>
       <div class=Styles.slash> {s("/")} </div>
-      <a href="/about" class={linkClass("about")}> {"About"->s} </a>
+      <a href={Language.href(language, "/about")} class={linkClass("about")}>
+        {s(Language.text(language, ~en="About", ~de="Über mich"))}
+      </a>
     </nav>
+    {switch alternate {
+    | None => View.empty()
+    | Some(href) =>
+      let label = Language.text(language, ~en="Language", ~de="Sprache")
+      <nav class=Styles.languages ariaLabel=label>
+        {switch language {
+        | En => <a href attrs=[("lang", "de"), ("hreflang", "de")]> {s("Deutsch")} </a>
+        | De => <span attrs=[("lang", "de"), ("aria-current", "page")]> {s("Deutsch")} </span>
+        }}
+        <span ariaHidden=true> {s("|")} </span>
+        {switch language {
+        | En => <span attrs=[("lang", "en"), ("aria-current", "page")]> {s("English")} </span>
+        | De => <a href attrs=[("lang", "en"), ("hreflang", "en")]> {s("English")} </a>
+        }}
+      </nav>
+    }}
   </header>
 }

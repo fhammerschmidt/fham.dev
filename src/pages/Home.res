@@ -19,11 +19,11 @@ let watermark = Emotion.css`
 `
 
 @jsx.component
-let make = (~posts: array<Content.post>) =>
+let make = (~posts: array<Content.post>, ~language: Language.t) =>
   <div class>
     <PipeMark class=watermark />
     {switch posts[0] {
-    | Some(post) => <Post post />
+    | Some(post) => <Post post language />
     | None => View.fragment([])
     }}
   </div>

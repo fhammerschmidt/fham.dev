@@ -13,8 +13,29 @@ let class = Emotion.css`
 `
 
 @jsx.component
-let make = () =>
-  <aside class ariaLabel="AI disclosure">
-    <strong> {"AI disclosure:"->s} </strong>
-    {" this post was drafted by an agent, and reviewed by me."->s}
+let make = (~language: Language.t, ~drafted: bool, ~translated: bool) => {
+  let label = Language.text(language, ~en="AI disclosure", ~de="KI-Hinweis")
+  let message = switch (language, drafted, translated) {
+  | (En, true, _) => " this post was drafted by an agent, and reviewed by me."
+  | (En, false, _) => " this translation was created with AI assistance, and reviewed by me."
+  | (
+      De,
+      true,
+      true,
+    ) => " Dieser Beitrag wurde von einem KI-Agenten entworfen, mit KI-Unterstützung ins Deutsche übersetzt und von mir überprüft."
+  | (
+      De,
+      true,
+      false,
+    ) => " Dieser Beitrag wurde von einem KI-Agenten entworfen und von mir überprüft."
+  | (
+      De,
+      false,
+      _,
+    ) => " Die deutsche Übersetzung dieses Beitrags wurde mit KI-Unterstützung erstellt und von mir überprüft."
+  }
+  <aside class ariaLabel=label>
+    <strong> {s(label ++ ":")} </strong>
+    {s(message)}
   </aside>
+}

@@ -6,6 +6,8 @@ type post = {
   date: option<string>,
   body: string,
   aiDisclosure?: bool,
+  aiTranslation?: bool,
+  description?: string,
   playground?: playgroundCard,
 }
 
