@@ -56,6 +56,7 @@ module App = {
   @jsx.component
   let make = () => {
     let (initial, version) = PlaygroundLink.read(search)
+    let react = PlaygroundLink.reactEnabled(search)
     let source = Signal.make(initial)
     let state = Signal.make(Loading)
     let editor = View.Ref.make()
@@ -85,7 +86,7 @@ module App = {
     Effect.run(() => {
       let load = async () => {
         try {
-          Signal.set(compiler, Some(await PlaygroundCompiler.load(version)))
+          Signal.set(compiler, Some(await PlaygroundCompiler.load(~react, version)))
         } catch {
         | JsExn(error) =>
           Signal.set(state, Unavailable(error->JsExn.message->Option.getOr("Compiler unavailable")))
@@ -171,6 +172,7 @@ module App = {
             PlaygroundLink.href(
               ~path=embedded ? "/playground/" : "/playground/embed/",
               ~source=Signal.get(source),
+              ~react,
               ~version,
             )}
         >
@@ -188,6 +190,23 @@ module App = {
             >
               {s("Format")}
             </button>
+            <button
+              class="react-toggle"
+              ariaLabel="React bindings"
+              attrs=[
+                ("aria-pressed", Bool.toString(react)),
+                ("title", "Load optional React and ReactDOM bindings (no JavaScript execution)"),
+              ]
+              onClick={_ =>
+                PlaygroundLink.href(
+                  ~path=embedded ? "/playground/embed/" : "/playground/",
+                  ~source=Signal.peek(source),
+                  ~react=!react,
+                  ~version,
+                )->navigate}
+            >
+              {s(react ? "React ✓" : "React +")}
+            </button>
             <select
               class="version"
               ariaLabel="Compiler version"
@@ -197,6 +216,7 @@ module App = {
                   PlaygroundLink.href(
                     ~path=embedded ? "/playground/embed/" : "/playground/",
                     ~source=Signal.peek(source),
+                    ~react,
                     ~version=next,
                   )->navigate
                 }
@@ -265,6 +285,8 @@ module App = {
                 <span class="warning"> {s(warnings->Array.join("\n\n") ++ "\n\n")} </span>,
                 highlight(code),
               ])
+            | Failed(message) if !react && message->String.includes("React") =>
+              s(message ++ "\n\nReact bindings are optional. Press React + to enable them.")
             | Failed(message) | Unavailable(message) => s(message)
             | Loading | Compiling => s("Waiting for compilation…")
             }

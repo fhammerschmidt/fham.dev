@@ -12,11 +12,13 @@ body { margin: 0; background: var(--page); color: var(--ink); }
 .panel-heading { padding: 5px 9px; background: var(--page); border-bottom: 1px solid var(--line); font-weight: 600; }
 .panel-heading h2 { font: inherit; margin: 0; }
 .status { color: var(--muted); font-size: 11px; font-weight: 500; }
+.source-panel .panel-heading { flex-wrap: wrap; }
 .source-actions { display: flex; align-items: center; gap: 5px; min-width: 0; }
-.version, .format { color: var(--ink); background: var(--page); border: 1px solid var(--line); border-radius: 4px; font: 500 11px/1.35 system-ui, sans-serif; padding: 2px 4px; max-width: 100%; cursor: pointer; }
-.format { white-space: nowrap; }
+.version, .format, .react-toggle { color: var(--ink); background: var(--page); border: 1px solid var(--line); border-radius: 4px; font: 500 11px/1.35 system-ui, sans-serif; padding: 2px 4px; max-width: 100%; cursor: pointer; }
+.format, .react-toggle { white-space: nowrap; }
 .format:disabled { opacity: .55; cursor: default; }
-.version:focus-visible, .format:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.react-toggle[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
+.version:focus-visible, .format:focus-visible, .react-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 textarea, pre { margin: 0; font: 12px/1.55 Menlo, Consolas, monospace; padding: 9px; min-height: 0; width: 100%; color: var(--ink); background: transparent; overflow: auto; tab-size: 2; }
 textarea { border: 0; resize: none; outline-offset: -2px; }
 textarea:focus-visible { outline: 2px solid var(--accent); }
