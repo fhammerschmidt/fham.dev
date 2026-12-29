@@ -1,0 +1,78 @@
+type operation =
+  | Initialize(bool)
+  | Compile(string)
+  | Format(string)
+  | Complete(string, PlaygroundAnalysis.position)
+
+type answer =
+  | Initialized
+  | Compiled(result<(string, array<string>), string>)
+  | Formatted(result<string, string>)
+  | Completions(option<PlaygroundAnalysis.result>)
+
+type request = {id: int, operation: operation}
+type response = {id: int, answer: result<answer, string>}
+
+type worker
+type messageEvent = {data: response}
+@new external makeWorker: string => worker = "Worker"
+@set external setMessageHandler: (worker, messageEvent => unit) => unit = "onmessage"
+@set external setErrorHandler: (worker, Dom.event => unit) => unit = "onerror"
+@send external postMessage: (worker, request) => unit = "postMessage"
+@send external terminate: worker => unit = "terminate"
+@val external setTimeout: (unit => unit, int) => int = "setTimeout"
+@val external clearTimeout: int => unit = "clearTimeout"
+
+type pending = {finish: result<answer, string> => unit, timeout: int}
+type t = {request: operation => promise<answer>, dispose: unit => unit}
+
+// A single worker owns both compiler and analysis APIs, including their CMI filesystem.
+let make = path => {
+  let worker = makeWorker(path)
+  let pending = Map.make()
+  let nextId = ref(0)
+  let closed = ref(false)
+  let fail = message => {
+    if !closed.contents {
+      closed := true
+      worker->terminate
+      pending->Map.forEach(({finish, timeout}) => {
+        clearTimeout(timeout)
+        finish(Error(message))
+      })
+      pending->Map.clear
+    }
+  }
+  worker->setErrorHandler(_ => fail("Preview compiler unavailable. Try the released playground."))
+  worker->setMessageHandler(event => {
+    let {id, answer} = event.data
+    pending
+    ->Map.get(id)
+    ->Option.forEach(({finish, timeout}) => {
+      pending->Map.delete(id)->ignore
+      clearTimeout(timeout)
+      finish(answer)
+    })
+  })
+  let request = operation =>
+    Promise.make((resolve, reject) => {
+      if closed.contents {
+        reject(JsError.make("Preview compiler unavailable. Try the released playground."))
+      } else {
+        let id = nextId.contents
+        nextId := id + 1
+        let finish = result =>
+          switch result {
+          | Ok(answer) => resolve(answer)
+          | Error(message) => reject(JsError.make(message))
+          }
+        let timeout = setTimeout(
+          () => fail("Preview compiler timed out. Try the released playground."),
+          30000,
+        )
+        pending->Map.set(id, {finish, timeout})
+        worker->postMessage({id, operation})
+      }
+    })
+  {request, dispose: () => fail("Preview closed")}
+}

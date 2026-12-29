@@ -5,6 +5,7 @@ type assertion<'a>
 @module("bun:test") external test: (string, unit => unit) => unit = "test"
 @module("bun:test") external expect: 'a => assertion<'a> = "expect"
 @send external toBe: (assertion<'a>, 'a) => unit = "toBe"
+@send external toEqual: (assertion<'a>, 'a) => unit = "toEqual"
 @send external toContain: (assertion<string>, string) => unit = "toContain"
 @send external toHaveLength: (assertion<array<'a>>, int) => unit = "toHaveLength"
 
@@ -515,6 +516,15 @@ describe("multilingual static blog", () => {
             expect(scripts[0]->Option.flatMap(node => attribute(node, "type")))->toBe(
               Some("speculationrules"),
             )
+            let menu = all->findTag("header")->nodes->findTag("details")
+            let summary = menu->nodes->findTag("summary")
+            expect(attribute(menu, "open"))->toBe(None)
+            expect(summary->text)->toContain(Language.flag(language))
+            expect(summary->text)->toContain(Language.nativeName(language))
+            expect(attribute(summary, "aria-label")->Option.getOrThrow)->toContain(
+              Language.nativeName(language),
+            )
+            expect(menu->nodes->Array.filter(node => tag(node, "li")))->toHaveLength(6)
             Language.all->Array.forEach(
               other => {
                 let otherPath = Language.href(other, "/" ++ suffix)
@@ -525,7 +535,8 @@ describe("multilingual static blog", () => {
                   all->Array.some(
                     node =>
                       attribute(node, "lang") == Some(Language.tag(other)) &&
-                      text(node)->String.trim == Language.code(other) &&
+                      text(node)->String.includes(Language.flag(other)) &&
+                      text(node)->String.includes(Language.nativeName(other)) &&
                       attribute(node, "aria-label") == Some(Language.nativeName(other)) &&
                       attribute(node, "title") == Some(Language.nativeName(other)) && if (
                         other == language
@@ -545,6 +556,22 @@ describe("multilingual static blog", () => {
       },
     )
   )
+
+  test("the language disclosure only offers available counterpart pages", () => {
+    let rendered = (~alternates) =>
+      SSR.renderToString(() => <Header path=["blog", "partial"] language=Language.En alternates />)
+      ->parse
+      ->nodes
+    let english: Language.alternate = {language: En, path: "/blog/partial/"}
+    let german: Language.alternate = {language: De, path: "/de/blog/partial/"}
+    let partial = rendered(~alternates=[english, german])->findTag("details")->nodes
+    expect(partial->Array.filter(node => tag(node, "li")))->toHaveLength(2)
+    let links = partial->Array.filter(node => tag(node, "a"))
+    expect(links)->toHaveLength(1)
+    expect(links[0]->Option.flatMap(node => attribute(node, "href")))->toBe(Some(german.path))
+    expect(rendered(~alternates=[english])->Array.some(node => tag(node, "details")))->toBe(false)
+    expect(allNodes("404.html")->Array.some(node => tag(node, "details")))->toBe(false)
+  })
 
   test("translations keep exact article code and the authoritative compiler embed", () => {
     let enFirst = allNodes("blog/" ++ firstSlug ++ "/index.html")->findTag("article")
@@ -690,4 +717,68 @@ describe("multilingual static blog", () => {
       )
     },
   )
+})
+
+describe("experimental semantic completion", () => {
+  test("only the noindex preview route permits the temporary compiler and dedicated worker", () => {
+    let normal = html("playground/index.html")
+    let embed = html("playground/embed/index.html")
+    let preview = html("playground/preview/index.html")
+    for i in 0 to 1 {
+      let released = [normal, embed][i]->Option.getOrThrow
+      expect(released->String.includes("data-analysis-worker"))->toBe(false)
+      expect(released->String.includes("cdn.rescript-lang.org"))->toBe(false)
+      expect(released->String.includes("worker-src"))->toBe(false)
+    }
+    expect(preview)->toContain("worker-src 'self'")
+    expect(preview)->toContain("https://cdn.rescript-lang.org")
+    expect(preview)->toContain("noindex, nofollow")
+    expect(preview->String.includes("twitter:player"))->toBe(false)
+    let all = allNodes("playground/preview/index.html")
+    let worker =
+      all->Array.findMap(node => attribute(node, "data-analysis-worker"))->Option.getOrThrow
+    expect(worker)->toContain("/playground/AnalysisWorker.res-")
+    expect(Path.join("dist", worker)->stat->statIsFile)->toBe(true)
+    expect(PlaygroundConfig.parseVersion(Some("v13.0.0-alpha.9")))->toBe(PlaygroundConfig.Alpha)
+    expect(PlaygroundConfig.libraries(~react=false, Preview))->toEqual([
+      "compiler-builtins/cmij.js",
+    ])
+    expect(PlaygroundConfig.libraries(~react=true, Preview))->toEqual([
+      "compiler-builtins/cmij.js",
+      "@rescript/react/cmij.js",
+      "@rescript/react-dom/cmij.js",
+    ])
+    let previewHref = PlaygroundLink.href(
+      ~path="/playground/preview/",
+      ~source="let x = 1",
+      ~react=true,
+      ~version=Preview,
+    )
+    expect(previewHref)->toContain("version=v13.0.0-alpha.9")
+    expect(previewHref)->toContain("react=1")
+  })
+  test("replacement uses UTF-16 offsets and rejects mismatched ranges", () => {
+    let source = "let x = \"😀\"; let a = Array.mazz"
+    let cursor = source->String.length - 2
+    let position = PlaygroundAnalysis.positionAt(source, cursor)
+    expect(PlaygroundAnalysis.offsetAt(source, position))->toBe(Some(cursor))
+    let range: PlaygroundAnalysis.range = {
+      start: PlaygroundAnalysis.positionAt(source, cursor - 2),
+      end: PlaygroundAnalysis.positionAt(source, cursor + 2),
+    }
+    expect(PlaygroundAnalysis.replace(~source, ~cursor, ~range, ~text="map"))->toEqual(
+      Some(("let x = \"😀\"; let a = Array.map", cursor + 1)),
+    )
+    expect(PlaygroundAnalysis.replace(~source, ~cursor=0, ~range, ~text="map"))->toBe(None)
+    expect(PlaygroundAnalysis.offsetAt(source, {line: 99, character: 0}))->toBe(None)
+  })
+  test("unsupported snippet and multi-edit actions cannot silently change source", () => {
+    expect(PlaygroundAnalysis.candidate({label: "map", detail: "typed"}))->toEqual(
+      Some({label: "map", detail: "typed", text: "map"}),
+    )
+    expect(PlaygroundAnalysis.candidate({label: "map", insertTextFormat: 2}))->toBe(None)
+    expect(
+      PlaygroundAnalysis.candidate({label: "map", additionalTextEdits: [{newText: "other"}]}),
+    )->toBe(None)
+  })
 })
