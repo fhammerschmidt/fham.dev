@@ -23,15 +23,13 @@ external complete: (
 @send external postMessage: (scope, response) => unit = "postMessage"
 
 let initialized = ref(None)
-let load = (~react) =>
+let load = () =>
   switch initialized.contents {
   | Some(loaded) => loaded
   | None =>
     let root = PlaygroundConfig.previewRoot
     importScripts(root ++ "/compiler-with-analysis.js")
-    PlaygroundConfig.libraries(~react, Preview)->Array.forEach(path =>
-      importScripts(root ++ "/" ++ path)
-    )
+    importScripts(root ++ "/" ++ PlaygroundConfig.stdlib)
     let compiler = PlaygroundCompiler.makeInstance(Preview)
     let api = global->Option.getOrThrow(~message="Analysis API unavailable")
     if (
@@ -50,13 +48,13 @@ self->setMessageHandler(event => {
   let {id, operation} = event.data
   let answer = try {
     switch (operation, initialized.contents) {
-    | (Initialize(react), _) =>
-      load(~react)->ignore
+    | (Initialize, _) =>
+      load()->ignore
       Ok(Initialized)
     | (_, None) => Error("Preview compiler has not initialized")
     | (operation, Some((compiler, api))) =>
       switch operation {
-      | Initialize(_) => Ok(Initialized)
+      | Initialize => Ok(Initialized)
       | Compile(source) => Ok(Compiled(PlaygroundCompiler.compile(compiler, source)))
       | Format(source) => Ok(Formatted(PlaygroundCompiler.format(compiler, source)))
       | Complete(source, position) =>

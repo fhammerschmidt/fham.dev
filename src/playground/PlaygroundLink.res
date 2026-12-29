@@ -59,8 +59,6 @@ let read = search => {
   (source, version)
 }
 
-let reactEnabled = search => params(search)->get("react") === Some("1")
-
 type theme = Auto | Light | Dark
 
 let theme = search =>
@@ -77,13 +75,10 @@ let themeId = theme =>
   | Dark => "dark"
   }
 
-let href = (~path, ~source, ~react=false, ~theme=Auto, ~version) => {
+let href = (~path, ~source, ~theme=Auto, ~version) => {
   let query = params("")
   query->set("code", encode(source))
   query->set("version", PlaygroundConfig.versionId(version))
-  if react {
-    query->set("react", "1")
-  }
   if theme !== Auto {
     query->set("theme", themeId(theme))
   }

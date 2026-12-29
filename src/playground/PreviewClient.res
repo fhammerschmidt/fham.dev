@@ -1,5 +1,5 @@
 type operation =
-  | Initialize(bool)
+  | Initialize
   | Compile(string)
   | Format(string)
   | Complete(string, PlaygroundAnalysis.position)
