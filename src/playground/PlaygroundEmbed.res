@@ -1,3 +1,9 @@
+type document
+@val external document: document = "document"
+@send @return(nullable)
+external getElementById: (document, string) => option<Dom.element> = "getElementById"
+@send @return(nullable)
+external getAttribute: (Dom.element, string) => option<string> = "getAttribute"
 @val external search: string = "window.location.search"
 @val external pathname: string = "window.location.pathname"
 @val @scope(("window", "location")) external navigate: string => unit = "assign"
@@ -55,7 +61,9 @@ type state =
 module App = {
   @jsx.component
   let make = () => {
-    let (initial, version) = PlaygroundLink.read(search)
+    let (initial, selectedVersion) = PlaygroundLink.read(search)
+    let preview = pathname->String.includes("/preview/")
+    let version = preview ? PlaygroundConfig.Preview : selectedVersion
     let source = Signal.make(initial)
     let state = Signal.make(Loading)
     let editor = View.Ref.make()
@@ -157,11 +165,21 @@ module App = {
       }
     }
 
-    <main class="playground">
+    let completion = if preview {
+      let workerPath =
+        document
+        ->getElementById("app")
+        ->Option.flatMap(element => element->getAttribute("data-analysis-worker"))
+      Some(Completion.make(~editor, ~source, ~workerPath, ~syncEditor))
+    } else {
+      None
+    }
+
+    <main class={preview ? "playground preview" : "playground"}>
       <header class="topbar">
         <div class="brand">
           <span class="mark"> {s("f→")} </span>
-          {s("ReScript Playground")}
+          {s(preview ? "ReScript Preview" : "ReScript Playground")}
         </div>
         <a
           class="open-link"
@@ -169,18 +187,29 @@ module App = {
           attrs=[("rel", "noopener noreferrer")]
           href={() =>
             PlaygroundLink.href(
-              ~path=embedded ? "/playground/" : "/playground/embed/",
+              ~path=preview || embedded ? "/playground/" : "/playground/embed/",
               ~source=Signal.get(source),
-              ~version,
+              ~version=preview ? PlaygroundConfig.Alpha : version,
             )}
         >
-          {s(embedded ? "Open full" : "Embed link")}
+          {s(preview ? "Released playground" : embedded ? "Open full" : "Embed link")}
         </a>
       </header>
       <section class="panel source-panel">
         <div class="panel-heading">
           <label for_="source"> {s("ReScript")} </label>
           <div class="source-actions">
+            {switch completion {
+            | Some(completion) =>
+              <button
+                class="format"
+                title="Code completion (Ctrl+Space)"
+                onClick={_ => completion.request()}
+              >
+                {s("Complete")}
+              </button>
+            | None => View.empty()
+            }}
             <button
               class="format"
               disabled={() => Signal.get(compiler)->Option.isNone}
@@ -192,8 +221,9 @@ module App = {
               class="version"
               ariaLabel="Compiler version"
               onChange={event => {
-                let next = PlaygroundConfig.parseVersion(Some((event->eventTarget).value))
-                if next !== version {
+                let id = (event->eventTarget).value
+                let next = PlaygroundConfig.parseVersion(Some(id))
+                if id !== PlaygroundConfig.versionId(version) {
                   PlaygroundLink.href(
                     ~path=embedded ? "/playground/embed/" : "/playground/",
                     ~source=Signal.peek(source),
@@ -203,10 +233,18 @@ module App = {
               }}
             >
               {View.fragment(
-                PlaygroundConfig.versions->Array.map(candidate => {
+                (
+                  preview
+                    ? [PlaygroundConfig.Preview, ...PlaygroundConfig.versions]
+                    : PlaygroundConfig.versions
+                )->Array.map(candidate => {
                   let id = PlaygroundConfig.versionId(candidate)
                   <option value=id attrs={candidate === version ? [("selected", "")] : []}>
-                    {s(id->String.slice(~start=1))}
+                    {s(
+                      id->String.slice(~start=1) ++ (
+                          candidate === PlaygroundConfig.Preview ? " preview" : ""
+                        ),
+                    )}
                   </option>
                 }),
               )}
@@ -221,17 +259,30 @@ module App = {
             id="source"
             ref=editor
             value={MaybeSignal.reactive(source)}
-            attrs=[
+            attrs={[
+              ...preview
+                ? [
+                    ("aria-autocomplete", "list"),
+                    ("aria-controls", "completion-list"),
+                    ("aria-expanded", "false"),
+                  ]
+                : [],
               ("spellcheck", "false"),
               ("autocapitalize", "off"),
               ("autocomplete", "off"),
               ("maxlength", Int.toString(PlaygroundLink.limit)),
-            ]
+            ]}
             onInput={event => {
               Signal.set(source, (event->eventTarget).value)
               requestAnimationFrame(syncEditor)->ignore
+              completion->Option.forEach(completion => completion.onInput())
             }}
+            onKeyDown={event =>
+              completion->Option.forEach(completion => completion.onKeyDown(event))}
+            onBlur={_ => completion->Option.forEach(completion => completion.close())}
+            onPointerDown={_ => completion->Option.forEach(completion => completion.close())}
           />
+          {completion->Option.mapOr(View.empty(), completion => completion.view)}
         </div>
       </section>
       <section class="panel output-panel">
@@ -272,7 +323,11 @@ module App = {
         </pre>
       </section>
       <footer>
-        {s("Compiled locally in your browser. Generated JavaScript is never executed.")}
+        {s(
+          preview
+            ? "Experimental PR compiler · Complete or Ctrl+Space, ↑/↓ then Tab · Standard library only · No JS execution"
+            : "Compiled locally in your browser. Generated JavaScript is never executed.",
+        )}
       </footer>
     </main>
   }

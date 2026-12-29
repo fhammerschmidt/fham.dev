@@ -27,6 +27,7 @@ type document
 @set external setOnError: (script, unit => unit) => unit = "onerror"
 @val external global: option<api> = "globalThis.rescript_compiler"
 @send external make: api => compiler = "make"
+@get external compilerVersion: compiler => string = "version"
 @send external setModuleSystem: (compiler, string) => unit = "setModuleSystem"
 @get external rescript: compiler => language = "rescript"
 @send external compileSource: (language, string) => output = "compile"
@@ -53,6 +54,12 @@ let load = async version => {
     await loadScript(root ++ "/" ++ libraries->Array.getUnsafe(i))
   }
   let instance = api->make
+  if (
+    version === PlaygroundConfig.Preview &&
+      instance->compilerVersion !== PlaygroundConfig.previewVersion
+  ) {
+    panic("Compiler preview version mismatch")
+  }
   instance->setModuleSystem("esmodule")
   instance
 }

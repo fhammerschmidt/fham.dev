@@ -5,6 +5,7 @@ type assertion<'a>
 @module("bun:test") external test: (string, unit => unit) => unit = "test"
 @module("bun:test") external expect: 'a => assertion<'a> = "expect"
 @send external toBe: (assertion<'a>, 'a) => unit = "toBe"
+@send external toEqual: (assertion<'a>, 'a) => unit = "toEqual"
 @send external toContain: (assertion<string>, string) => unit = "toContain"
 @send external toHaveLength: (assertion<array<'a>>, int) => unit = "toHaveLength"
 
@@ -621,4 +622,52 @@ describe("multilingual static blog", () => {
       )
     },
   )
+})
+
+describe("experimental semantic completion", () => {
+  test("only the noindex preview route permits the temporary compiler and dedicated worker", () => {
+    let normal = html("playground/index.html")
+    let embed = html("playground/embed/index.html")
+    let preview = html("playground/preview/index.html")
+    for i in 0 to 1 {
+      let released = [normal, embed][i]->Option.getOrThrow
+      expect(released->String.includes("data-analysis-worker"))->toBe(false)
+      expect(released->String.includes("cdn.rescript-lang.org"))->toBe(false)
+      expect(released->String.includes("worker-src"))->toBe(false)
+    }
+    expect(preview)->toContain("worker-src 'self'")
+    expect(preview)->toContain("https://cdn.rescript-lang.org")
+    expect(preview)->toContain("noindex, nofollow")
+    expect(preview->String.includes("twitter:player"))->toBe(false)
+    let all = allNodes("playground/preview/index.html")
+    let worker =
+      all->Array.findMap(node => attribute(node, "data-analysis-worker"))->Option.getOrThrow
+    expect(worker)->toContain("/playground/AnalysisWorker.res-")
+    expect(Path.join("dist", worker)->stat->statIsFile)->toBe(true)
+    expect(PlaygroundConfig.parseVersion(Some("v13.0.0-alpha.9")))->toBe(PlaygroundConfig.Alpha)
+  })
+  test("replacement uses UTF-16 offsets and rejects mismatched ranges", () => {
+    let source = "let x = \"😀\"; let a = Array.mazz"
+    let cursor = source->String.length - 2
+    let position = PlaygroundAnalysis.positionAt(source, cursor)
+    expect(PlaygroundAnalysis.offsetAt(source, position))->toBe(Some(cursor))
+    let range: PlaygroundAnalysis.range = {
+      start: PlaygroundAnalysis.positionAt(source, cursor - 2),
+      end: PlaygroundAnalysis.positionAt(source, cursor + 2),
+    }
+    expect(PlaygroundAnalysis.replace(~source, ~cursor, ~range, ~text="map"))->toEqual(
+      Some(("let x = \"😀\"; let a = Array.map", cursor + 1)),
+    )
+    expect(PlaygroundAnalysis.replace(~source, ~cursor=0, ~range, ~text="map"))->toBe(None)
+    expect(PlaygroundAnalysis.offsetAt(source, {line: 99, character: 0}))->toBe(None)
+  })
+  test("unsupported snippet and multi-edit actions cannot silently change source", () => {
+    expect(PlaygroundAnalysis.candidate({label: "map", detail: "typed"}))->toEqual(
+      Some({label: "map", detail: "typed", text: "map"}),
+    )
+    expect(PlaygroundAnalysis.candidate({label: "map", insertTextFormat: 2}))->toBe(None)
+    expect(
+      PlaygroundAnalysis.candidate({label: "map", additionalTextEdits: [{newText: "other"}]}),
+    )->toBe(None)
+  })
 })
