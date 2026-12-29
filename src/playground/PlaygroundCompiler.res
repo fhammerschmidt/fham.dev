@@ -1,0 +1,66 @@
+type api
+type compiler
+type language
+type diagnostic = {row: int, column: int, shortMsg: string}
+
+type output = {
+  @as("type") kind: string,
+  @as("js_code") jsCode?: string,
+  errors?: array<diagnostic>,
+  warnings?: array<diagnostic>,
+}
+
+type script
+type document
+@val external document: document = "document"
+@send external makeScript: (document, @as("script") _) => script = "createElement"
+@get external head: document => Dom.element = "head"
+@send external append: (Dom.element, script) => unit = "appendChild"
+@set external setSrc: (script, string) => unit = "src"
+@set external setOnLoad: (script, unit => unit) => unit = "onload"
+@set external setOnError: (script, unit => unit) => unit = "onerror"
+@val external global: option<api> = "globalThis.rescript_compiler"
+@send external make: api => compiler = "make"
+@send external setModuleSystem: (compiler, string) => unit = "setModuleSystem"
+@get external rescript: compiler => language = "rescript"
+@send external compileSource: (language, string) => output = "compile"
+
+let loadScript = src =>
+  Promise.make((resolve, reject) => {
+    let script = document->makeScript
+    script->setOnLoad(() => resolve())
+    script->setOnError(() =>
+      reject(JsError.make("Could not load the ReScript compiler. Try again."))
+    )
+    script->setSrc(src)
+    document->head->append(script)
+  })
+
+let load = async version => {
+  let root = PlaygroundConfig.compilerRoot(version)
+  await loadScript(root ++ "/compiler.js")
+  let api = global->Option.getOrThrow(~message="Compiler API unavailable")
+  // Every compiler version needs its matching runtime interfaces.
+  let libraries = PlaygroundConfig.libraries(version)
+  for i in 0 to libraries->Array.length - 1 {
+    await loadScript(root ++ "/" ++ libraries->Array.getUnsafe(i))
+  }
+  let instance = api->make
+  instance->setModuleSystem("esmodule")
+  instance
+}
+
+let message = (diagnostic: diagnostic) =>
+  `Line ${Int.toString(diagnostic.row)}: ${diagnostic.shortMsg->String.replaceAllRegExp(
+      /\x1b\[[0-9;]*m/g,
+      "",
+    )}`
+
+let compile = (compiler, source) => {
+  let result = compiler->rescript->compileSource(source)
+  switch result.kind {
+  | "success" =>
+    Ok((result.jsCode->Option.getOr(""), result.warnings->Option.getOr([])->Array.map(message)))
+  | _ => Error(result.errors->Option.getOr([])->Array.map(message)->Array.join("\n\n"))
+  }
+}

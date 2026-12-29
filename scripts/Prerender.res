@@ -237,7 +237,7 @@ let writeData = (posts: array<post>) => {
   })
 }
 
-let prerender = () => {
+let prerender = async () => {
   let posts = loadPosts()
   remove(dist, {recursive: true, force: true})
   copy("static", dist, {recursive: true})
@@ -277,9 +277,10 @@ let prerender = () => {
     `<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${locations}</urlset>` ++ "\n",
   )
   writeData(posts)
+  await PlaygroundPage.build()
   Console.log(
-    "Generated " ++ Int.toString(Array.length(routes)) ++ " static pages in " ++ dist ++ "/.",
+    "Generated " ++ Int.toString(Array.length(routes) + 2) ++ " static pages in " ++ dist ++ "/.",
   )
 }
 
-prerender()
+let () = await prerender()

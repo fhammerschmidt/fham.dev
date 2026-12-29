@@ -233,3 +233,55 @@ describe("static Xote output", () => {
     expect(nodes(findTag(all, "article"))->Array.some(node => tag(node, "script")))->toBe(false)
   })
 })
+
+describe("compiler-only playground", () => {
+  let landing = "playground/index.html"
+  let embed = "playground/embed/index.html"
+  let meta = (path, name) =>
+    allNodes(path)
+    ->Array.find(node => tag(node, "meta") && attribute(node, "name") == Some(name))
+    ->Option.flatMap(node => attribute(node, "content"))
+
+  test("static player card and social fallback have absolute matching URLs", () => {
+    expect(meta(landing, "twitter:card"))->toBe(Some("player"))
+    expect(meta(landing, "twitter:player"))->toBe(Some("https://fham.dev/playground/embed/"))
+    expect(meta(landing, "twitter:player:width"))->toBe(Some("480"))
+    expect(meta(landing, "twitter:player:height"))->toBe(Some("480"))
+    expect(meta(landing, "twitter:image"))->toBe(Some("https://fham.dev/playground/card.png"))
+    expect(meta(embed, "twitter:card"))->toBe(Some("summary_large_image"))
+    expect(meta(embed, "twitter:player"))->toBe(None)
+    expect(stat("dist/playground/card.png")->statIsFile)->toBe(true)
+  })
+
+  test("both entrypoints load the same isolated, content-hashed browser bundle", () => {
+    let source = path => allNodes(path)->findTag("script")->attribute("src")->Option.getOrThrow
+    let bundle = source(landing)
+    expect(source(embed))->toBe(bundle)
+    expect(bundle)->toContain("/playground/PlaygroundEmbed.res-")
+    expect(stat(Path.join("dist", bundle))->statIsFile)->toBe(true)
+    [landing, embed]->Array.forEach(
+      path => {
+        let all = allNodes(path)
+        expect(all->Array.filter(node => tag(node, "script")))->toHaveLength(1)
+        expect(html(path))->toContain("script-src 'self' https://rescript-lang.pages.dev;")
+        expect(html(path))->toContain("frame-src 'none'")
+        expect(html(path)->String.includes("unsafe-eval"))->toBe(false)
+        expect(html(path)->String.includes("'unsafe-inline'"))->toBe(false)
+      },
+    )
+  })
+
+  test("share links preserve Unicode source and restrict compiler versions", () => {
+    let source = `let message = "Grüße, ReScript ♥"`
+    let href = PlaygroundLink.href(~path="/playground/embed/", ~source, ~version=Stable)
+    let query = href->String.slice(~start=href->String.indexOf("?"))
+    let (decoded, version) = PlaygroundLink.read(query)
+    expect(decoded)->toBe(source)
+    expect(version)->toBe(PlaygroundConfig.Stable)
+    let (_, invalidVersion) = PlaygroundLink.read("?version=https://other.example/bundle")
+    expect(invalidVersion)->toBe(PlaygroundConfig.Alpha)
+    let (invalidSource, _) = PlaygroundLink.read("?code=b:%25")
+    expect(invalidSource)->toBe(PlaygroundConfig.source)
+    expect(PlaygroundConfig.versionId(Alpha))->toBe("v13.0.0-alpha.8")
+  })
+})
