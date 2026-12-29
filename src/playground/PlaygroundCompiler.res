@@ -10,6 +10,12 @@ type output = {
   warnings?: array<diagnostic>,
 }
 
+type formatOutput = {
+  @as("type") kind: string,
+  code?: string,
+  errors?: array<diagnostic>,
+}
+
 type script
 type document
 @val external document: document = "document"
@@ -24,6 +30,7 @@ type document
 @send external setModuleSystem: (compiler, string) => unit = "setModuleSystem"
 @get external rescript: compiler => language = "rescript"
 @send external compileSource: (language, string) => output = "compile"
+@send external formatSource: (language, string) => formatOutput = "format"
 
 let loadScript = src =>
   Promise.make((resolve, reject) => {
@@ -61,6 +68,14 @@ let compile = (compiler, source) => {
   switch result.kind {
   | "success" =>
     Ok((result.jsCode->Option.getOr(""), result.warnings->Option.getOr([])->Array.map(message)))
+  | _ => Error(result.errors->Option.getOr([])->Array.map(message)->Array.join("\n\n"))
+  }
+}
+
+let format = (compiler, source) => {
+  let result = compiler->rescript->formatSource(source)
+  switch (result.kind, result.code) {
+  | ("success", Some(code)) => Ok(code)
   | _ => Error(result.errors->Option.getOr([])->Array.map(message)->Array.join("\n\n"))
   }
 }
