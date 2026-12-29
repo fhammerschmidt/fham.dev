@@ -288,6 +288,20 @@ describe("compiler-only playground", () => {
     expect(allNodes(landing)->findTag("body")->attribute("class"))->toBe(None)
     expect(allNodes(embed)->findTag("body")->attribute("class"))->toBe(Some("embedded"))
   })
+  test("embedded palettes and editor remain usable without modern color functions", () => {
+    let path =
+      allNodes(embed)
+      ->Array.find(node => tag(node, "link") && attribute(node, "rel") == Some("stylesheet"))
+      ->Option.flatMap(node => attribute(node, "href"))
+      ->Option.getOrThrow
+    let css = html(path)
+    expect(css->String.includes("light-dark("))->toBe(false)
+    expect(css)->toContain("--panel: #f7f7f7;")
+    expect(css)->toContain("--panel: #1d1d1d;")
+    expect(css)->toContain("@media (prefers-color-scheme: dark)")
+    expect(css)->toContain(":root[data-theme=\"dark\"]")
+    expect(css)->toContain("@supports (display: grid)")
+  })
   test("explicit themes roundtrip without changing code, version or React preference", () => {
     expect(PlaygroundLink.theme(""))->toBe(PlaygroundLink.Auto)
     expect(PlaygroundLink.theme("?theme=auto"))->toBe(Auto)

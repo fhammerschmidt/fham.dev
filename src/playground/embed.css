@@ -1,4 +1,10 @@
-:root { color-scheme: light dark; --accent: #e6484f; --page: light-dark(#fff, #121212); --ink: light-dark(#333, #f0f0f0); --muted: light-dark(#727272, #b1b1b1); --line: light-dark(#dedede, #363636); --panel: light-dark(#f7f7f7, #1d1d1d); font: 13px/1.45 system-ui, sans-serif; }
+:root { color-scheme: light dark; --accent: #e6484f; --page: #fff; --ink: #333; --muted: #727272; --line: #dedede; --panel: #f7f7f7; --keyword: #b73546; --string: #15663d; --constructor: #96620d; --builtin: #7050a1; --number: #1762a1; --operator: #526078; font: 13px/1.45 system-ui, sans-serif; }
+/* Literal palettes work even in browsers without adaptive color functions. Keep the root's
+   color-scheme inherited from the host, so the iframe canvas stays transparent. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --page: #121212; --ink: #f0f0f0; --muted: #b1b1b1; --line: #363636; --panel: #1d1d1d; --keyword: #ff8291; --string: #a7d6a8; --constructor: #f2c56c; --builtin: #c9acf1; --number: #8bc8ff; --operator: #b0bcd5; }
+}
+:root[data-theme="dark"] { --page: #121212; --ink: #f0f0f0; --muted: #b1b1b1; --line: #363636; --panel: #1d1d1d; --keyword: #ff8291; --string: #a7d6a8; --constructor: #f2c56c; --builtin: #c9acf1; --number: #8bc8ff; --operator: #b0bcd5; }
 /* Keep the iframe canvas in the host's scheme, even with an explicit panel theme. */
 :root[data-theme="light"] :is(body:not(.embedded), .playground) { color-scheme: light; }
 :root[data-theme="dark"] :is(body:not(.embedded), .playground) { color-scheme: dark; }
@@ -11,7 +17,7 @@ body.embedded { background: transparent; }
 .embedded .open-link { font-size: 11px; font-weight: 500; }
 .output-actions { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .embedded .output-actions { flex-wrap: wrap; justify-content: flex-end; gap: 4px 8px; }
-.playground { display: grid; grid-template-rows: auto minmax(0, .9fr) minmax(0, 1.1fr) auto; gap: 8px; padding: 12px; height: 100dvh; max-width: 900px; margin: auto; }
+.playground { display: grid; grid-template-rows: auto minmax(0, .9fr) minmax(0, 1.1fr) auto; gap: 8px; padding: 12px; height: 100vh; height: 100dvh; max-width: 900px; margin: auto; }
 .topbar, .panel-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .brand { display: flex; align-items: center; gap: 5px; font-weight: 650; font-size: 15px; white-space: nowrap; }
 .mark { color: var(--accent); width: 24px; height: 24px; flex: none; }
@@ -37,28 +43,31 @@ footer { color: var(--muted); font-size: 10px; text-align: center; }
 @media (min-width: 760px) { .playground { grid-template-columns: repeat(2, minmax(0,1fr)); grid-template-rows: auto minmax(0,1fr) auto; } .playground.embedded { grid-template-rows: minmax(0, 1fr); } .topbar, footer { grid-column: 1 / -1; } }
 @media (max-width: 360px) { .playground { padding: 7px; gap: 6px; } .brand { font-size: 13px; } .mark { width: 20px; height: 20px; } }
 .comment { color: var(--muted); }
-.keyword { color: light-dark(#b73546, #ff8291); font-weight: 600; }
-.string { color: light-dark(#15663d, #a7d6a8); }
+.keyword { color: var(--keyword); font-weight: 600; }
+.string { color: var(--string); }
 
-.warning { color: light-dark(#96620d, #f2c56c); }
+.warning { color: var(--constructor); }
 
 /* Keep the real textarea for editing, selection, focus and accessibility.
    Both layers have identical text metrics and scroll position. */
 .source-editor { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); min-width: 0; min-height: 0; overflow: hidden; }
 .source-editor > pre, .source-editor > textarea { grid-area: 1 / 1; width: 100%; height: 100%; min-width: 0; white-space: pre-wrap; overflow-wrap: anywhere; word-break: normal; font-weight: normal; letter-spacing: 0; font-variant-ligatures: none; scrollbar-gutter: stable; }
-.source-highlight { pointer-events: none; user-select: none; }
-.source-editor > textarea { position: relative; color: transparent; -webkit-text-fill-color: transparent; caret-color: var(--ink); background: transparent; }
-.source-editor > textarea::selection { color: transparent; background: color-mix(in srgb, var(--accent) 25%, transparent); }
-.source-keyword { color: light-dark(#b73546, #ff8291); }
-.source-builtin, .source-attribute { color: light-dark(#7050a1, #c9acf1); }
-.source-constructor { color: light-dark(#96620d, #f2c56c); }
-.source-string { color: light-dark(#15663d, #a7d6a8); }
-.source-number { color: light-dark(#1762a1, #8bc8ff); }
+.source-highlight { display: none; pointer-events: none; user-select: none; }
+@supports (display: grid) {
+  .source-highlight { display: block; }
+  .source-editor > textarea { position: relative; color: transparent; -webkit-text-fill-color: transparent; caret-color: var(--ink); background: transparent; }
+  .source-editor > textarea::selection { color: transparent; background: rgba(230, 72, 79, .25); background: color-mix(in srgb, var(--accent) 25%, transparent); }
+}
+.source-keyword { color: var(--keyword); }
+.source-builtin, .source-attribute { color: var(--builtin); }
+.source-constructor { color: var(--constructor); }
+.source-string { color: var(--string); }
+.source-number { color: var(--number); }
 .source-comment { color: var(--muted); }
-.source-operator { color: light-dark(#526078, #b0bcd5); }
+.source-operator { color: var(--operator); }
 @media (forced-colors: active) {
   .source-highlight { display: none; }
   .source-editor > textarea { color: CanvasText; -webkit-text-fill-color: CanvasText; }
 }
 /* Text stays readable when an explicit theme differs from the host. */
-.embedded :is(.error, .react-toggle[aria-pressed="true"], .open-link:hover) { color: light-dark(#b73546, #ff8291); }
+.embedded :is(.error, .react-toggle[aria-pressed="true"], .open-link:hover) { color: var(--keyword); }
