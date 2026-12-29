@@ -148,13 +148,29 @@ let make = (~path: array<string>, ~language: Language.t, ~alternate: option<stri
       let label = Language.text(language, ~en="Language", ~de="Sprache")
       <nav class=Styles.languages ariaLabel=label>
         {switch language {
-        | En => <a href attrs=[("lang", "de"), ("hreflang", "de")]> {s("Deutsch")} </a>
-        | De => <span attrs=[("lang", "de"), ("aria-current", "page")]> {s("Deutsch")} </span>
+        | En =>
+          <a href ariaLabel="Deutsch" title="Deutsch" attrs=[("lang", "de"), ("hreflang", "de")]>
+            {s("DE")}
+          </a>
+        | De =>
+          <span
+            ariaLabel="Deutsch" title="Deutsch" attrs=[("lang", "de"), ("aria-current", "page")]
+          >
+            {s("DE")}
+          </span>
         }}
         <span ariaHidden=true> {s("|")} </span>
         {switch language {
-        | En => <span attrs=[("lang", "en"), ("aria-current", "page")]> {s("English")} </span>
-        | De => <a href attrs=[("lang", "en"), ("hreflang", "en")]> {s("English")} </a>
+        | En =>
+          <span
+            ariaLabel="English" title="English" attrs=[("lang", "en"), ("aria-current", "page")]
+          >
+            {s("EN")}
+          </span>
+        | De =>
+          <a href ariaLabel="English" title="English" attrs=[("lang", "en"), ("hreflang", "en")]>
+            {s("EN")}
+          </a>
         }}
       </nav>
     }}

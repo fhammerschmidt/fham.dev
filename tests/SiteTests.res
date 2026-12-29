@@ -460,7 +460,9 @@ describe("bilingual static blog", () => {
               tag(node, "a") &&
               attribute(node, "hreflang") == Some("de") &&
               attribute(node, "href") == Some("/de/" ++ suffix) &&
-              text(node)->String.includes("Deutsch"),
+              text(node)->String.trim == "DE" &&
+              attribute(node, "aria-label") == Some("Deutsch") &&
+              attribute(node, "title") == Some("Deutsch"),
           ),
         )->toBe(true)
         expect(
@@ -469,7 +471,9 @@ describe("bilingual static blog", () => {
               tag(node, "a") &&
               attribute(node, "hreflang") == Some("en") &&
               attribute(node, "href") == Some("/" ++ suffix) &&
-              text(node)->String.includes("English"),
+              text(node)->String.trim == "EN" &&
+              attribute(node, "aria-label") == Some("English") &&
+              attribute(node, "title") == Some("English"),
           ),
         )->toBe(true)
       },
