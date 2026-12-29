@@ -291,6 +291,30 @@ describe("compiler-only playground", () => {
     let (decoded, version) = PlaygroundLink.read(query)
     expect(decoded)->toBe(source)
     expect(version)->toBe(PlaygroundConfig.Stable)
+    expect(PlaygroundLink.reactEnabled(query))->toBe(false)
+    let reactHref = PlaygroundLink.href(
+      ~path="/playground/embed/",
+      ~source,
+      ~react=true,
+      ~version=Stable,
+    )
+    let reactQuery = reactHref->String.slice(~start=reactHref->String.indexOf("?"))
+    expect(PlaygroundLink.reactEnabled(reactQuery))->toBe(true)
+    let (reactSource, reactVersion) = PlaygroundLink.read(reactQuery)
+    expect(reactSource)->toBe(source)
+    expect(reactVersion)->toBe(PlaygroundConfig.Stable)
+    expect(PlaygroundLink.reactEnabled("?react=true"))->toBe(false)
+    expect(PlaygroundLink.reactEnabled("?react=0"))->toBe(false)
+    let libraries = (~react, version) =>
+      PlaygroundConfig.libraries(~react, version)->Array.join(",")
+    expect(libraries(~react=false, Alpha))->toBe("compiler-builtins/cmij.js")
+    expect(libraries(~react=false, Stable))->toBe("compiler-builtins/cmij.js")
+    expect(libraries(~react=true, Alpha))->toBe(
+      "compiler-builtins/cmij.js,@rescript/react/cmij.js,@rescript/react-dom/cmij.js",
+    )
+    expect(libraries(~react=true, Stable))->toBe(
+      "compiler-builtins/cmij.js,@rescript/react/cmij.js",
+    )
     let (_, invalidVersion) = PlaygroundLink.read("?version=https://other.example/bundle")
     expect(invalidVersion)->toBe(PlaygroundConfig.Alpha)
     let (invalidSource, _) = PlaygroundLink.read("?code=b:%25")
@@ -337,6 +361,9 @@ describe("interactive article", () => {
     expect(source)->toContain("type tile = Wall | Dot(int) | Ghost")
     expect(source)->toContain("let score = eat(Dot(10))")
     expect(version)->toBe(PlaygroundConfig.Alpha)
+    expect(PlaygroundLink.reactEnabled(src->String.slice(~start=src->String.indexOf("?"))))->toBe(
+      false,
+    )
     expect(
       article->nodes->Array.some(node => tag(node, "a") && attribute(node, "href") == Some(src)),
     )->toBe(true)

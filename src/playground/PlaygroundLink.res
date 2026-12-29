@@ -59,9 +59,14 @@ let read = search => {
   (source, version)
 }
 
-let href = (~path, ~source, ~version) => {
+let reactEnabled = search => params(search)->get("react") === Some("1")
+
+let href = (~path, ~source, ~react=false, ~version) => {
   let query = params("")
   query->set("code", encode(source))
   query->set("version", PlaygroundConfig.versionId(version))
+  if react {
+    query->set("react", "1")
+  }
   path ++ "?" ++ query->toString
 }

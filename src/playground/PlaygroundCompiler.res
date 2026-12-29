@@ -43,12 +43,12 @@ let loadScript = src =>
     document->head->append(script)
   })
 
-let load = async version => {
+let load = async (~react, version) => {
   let root = PlaygroundConfig.compilerRoot(version)
   await loadScript(root ++ "/compiler.js")
   let api = global->Option.getOrThrow(~message="Compiler API unavailable")
   // Every compiler version needs its matching runtime interfaces.
-  let libraries = PlaygroundConfig.libraries(version)
+  let libraries = PlaygroundConfig.libraries(~react, version)
   for i in 0 to libraries->Array.length - 1 {
     await loadScript(root ++ "/" ++ libraries->Array.getUnsafe(i))
   }
