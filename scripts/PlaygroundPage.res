@@ -14,12 +14,27 @@ module Bun = {
 
 // Xote uses the constant `display: contents` attribute for fragment containers.
 // Permit that exact style hash; executable inline scripts remain forbidden.
-let render = (~embedded, ~legacy=false, ~script, ~stylesheet, ~worker) => {
-  let canonical = "https://fham.dev/playground/"
-  let player = "https://fham.dev/playground/embed/"
-  let image = "https://fham.dev/playground/card.png"
-  let title = "ReScript Playground on fham.dev"
-  let description = "Edit ReScript and see the JavaScript it compiles to, directly in your browser."
+let render = (~embedded, ~legacy=false, ~autocomplete=false, ~script, ~stylesheet, ~worker) => {
+  let canonical =
+    "https://fham.dev" ++ (autocomplete ? PlaygroundLink.autocompletePath : "/playground/")
+  let player =
+    "https://fham.dev" ++ (
+      autocomplete
+        ? PlaygroundLink.autocompletePlayer->String.replaceAll("&", "&amp;")
+        : "/playground/embed/"
+    )
+  let image = autocomplete
+    ? "https://fham.dev/playground/autocomplete/card.png"
+    : "https://fham.dev/playground/card.png"
+  let title = autocomplete
+    ? "ReScript autocomplete demo on fham.dev"
+    : "ReScript Playground on fham.dev"
+  let description = autocomplete
+    ? "Try type-aware ReScript completions directly in your browser. Type after the pipe or select a suggested array function."
+    : "Edit ReScript and see the JavaScript it compiles to, directly in your browser."
+  let imageAlt = autocomplete
+    ? "ReScript array pipe with compiler-powered completion suggestions"
+    : "ReScript source and its compiled JavaScript in the playground"
   let card = if embedded || legacy {
     `<meta name="twitter:card" content="summary_large_image">`
   } else {
@@ -48,7 +63,7 @@ ${card}
 <meta name="twitter:title" content="${title}">
 <meta name="twitter:description" content="${description}">
 <meta name="twitter:image" content="${image}">
-<meta name="twitter:image:alt" content="ReScript source and its compiled JavaScript in the playground">
+<meta name="twitter:image:alt" content="${imageAlt}">
 <link rel="canonical" href="${canonical}">
 <link rel="icon" href="/favicon.svg">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://cdn.rescript-lang.org; worker-src blob:; style-src 'self'; style-src-attr 'unsafe-hashes' 'sha256-tcbDxjMo+xKqM21aCGYbs/QAJqB7yUXC06oPWDapBgc='; img-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
@@ -99,6 +114,11 @@ let build = async () => {
   let stylesheet = "/playground/" ++ name
   BuildFs.mkdir("dist/playground/embed", {recursive: true})
   BuildFs.mkdir("dist/playground/preview", {recursive: true})
+  BuildFs.mkdir("dist/playground/autocomplete", {recursive: true})
+  BuildFs.writeFile(
+    "dist/playground/autocomplete/index.html",
+    render(~embedded=false, ~autocomplete=true, ~script, ~stylesheet, ~worker=workerSource),
+  )
   BuildFs.writeFile(
     "dist/playground/preview/index.html",
     render(~embedded=false, ~legacy=true, ~script, ~stylesheet, ~worker=workerSource),

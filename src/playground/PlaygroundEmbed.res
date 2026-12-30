@@ -4,6 +4,8 @@ type document
 external getElementById: (document, string) => option<Dom.element> = "getElementById"
 @send @return(nullable)
 external getAttribute: (Dom.element, string) => option<string> = "getAttribute"
+@get external activeElement: document => Dom.element = "activeElement"
+@get external body: document => Dom.element = "body"
 @val external root: Dom.element = "document.documentElement"
 @send external setAttribute: (Dom.element, string, string) => unit = "setAttribute"
 @val external search: string = "window.location.search"
@@ -57,7 +59,12 @@ let highlight = code =>
   ->View.fragment
 
 type state =
-  Loading | Unavailable(string) | Compiling | Compiled(string, array<string>) | Failed(string)
+  | Loading
+  | AwaitingCompletion
+  | Unavailable(string)
+  | Compiling
+  | Compiled(string, array<string>)
+  | Failed(string)
 
 let unavailableMessage =
   "The experimental compiler (PR #" ++
@@ -96,7 +103,19 @@ let format = async (client: CompilerClient.t, source) =>
 module App = {
   @jsx.component
   let make = () => {
-    let initial = PlaygroundLink.read(search)
+    let demoRoute =
+      pathname === PlaygroundLink.autocompletePath || pathname === "/playground/autocomplete"
+    let initial = if (
+      demoRoute && PlaygroundLink.params(search)->PlaygroundLink.get("code")->Option.isNone
+    ) {
+      PlaygroundConfig.autocompleteSource
+    } else {
+      PlaygroundLink.read(search)
+    }
+    let demo =
+      initial === PlaygroundConfig.autocompleteSource &&
+        (demoRoute || PlaygroundLink.isAutocompletePlayer(search))
+    let demoPending = ref(demo)
     let theme = PlaygroundLink.theme(search)
     root->setAttribute("data-theme", PlaygroundLink.themeId(theme))
     let source = Signal.make(initial)
@@ -116,6 +135,10 @@ module App = {
     View.onMount(() => {
       switch View.Ref.peek(editor) {
       | Some(element) =>
+        if demo {
+          let end = initial->String.length
+          element->setSelectionRange(end, end)
+        }
         let listener = _ => syncEditor()
         element->addEventListener("scroll", listener)
         View.onCleanup(() => element->removeEventListener("scroll", listener))
@@ -169,6 +192,9 @@ module App = {
       let text = Signal.get(source)
       switch Signal.get(compiler) {
       | None => None
+      | Some(_) if demo && text === initial =>
+        Signal.set(state, AwaitingCompletion)
+        None
       | Some(compiler) =>
         Signal.set(state, Compiling)
         let active = ref(true)
@@ -266,6 +292,22 @@ module App = {
       | None => panic(unavailableMessage)
       }
     let completion = Completion.make(~editor, ~source, ~complete, ~syncEditor)
+    if demo {
+      Effect.run(() => {
+        if Signal.get(compiler)->Option.isSome && demoPending.contents {
+          demoPending := false
+          View.Ref.peek(editor)->Option.forEach(element => {
+            let active = document->activeElement
+            if (
+              Signal.peek(source) === initial && (active === document->body || active === element)
+            ) {
+              completion.request()
+            }
+          })
+        }
+        None
+      })
+    }
 
     let shareLink = (~path, ~label) =>
       <a
@@ -277,7 +319,8 @@ module App = {
         {s(label)}
       </a>
 
-    <main class={embedded ? "playground embedded" : "playground"}>
+    let class = (embedded ? "playground embedded" : "playground") ++ (demo ? " autocomplete" : "")
+    <main class>
       {if !embedded {
         <header class="topbar">
           <div class="brand">
@@ -315,6 +358,13 @@ module App = {
               {s(PlaygroundConfig.compilerVersion ++ " · PR")}
             </span>
           </div>
+          {if demo {
+            <span class="demo-hint" id="demo-instructions">
+              {s("Type after ->, or choose with ↑/↓ + Tab (or tap).")}
+            </span>
+          } else {
+            View.empty()
+          }}
         </div>
         <div class="source-editor">
           <pre class="source-highlight" ref=overlay ariaHidden=true>
@@ -324,7 +374,7 @@ module App = {
             id="source"
             ref=editor
             value={MaybeSignal.reactive(source)}
-            attrs=[
+            attrs={[
               ("aria-autocomplete", "list"),
               ("aria-controls", "completion-list"),
               ("aria-expanded", "false"),
@@ -332,15 +382,23 @@ module App = {
               ("autocapitalize", "off"),
               ("autocomplete", "off"),
               ("maxlength", Int.toString(PlaygroundLink.limit)),
-            ]
+              ...demo ? [("aria-describedby", "demo-instructions")] : [],
+            ]}
             onInput={event => {
+              demoPending := false
               Signal.set(source, (event->eventTarget).value)
               requestAnimationFrame(syncEditor)->ignore
               completion.onInput()
             }}
-            onKeyDown={event => completion.onKeyDown(event)}
+            onKeyDown={event => {
+              demoPending := false
+              completion.onKeyDown(event)
+            }}
             onBlur={_ => completion.close()}
-            onPointerDown={_ => completion.close()}
+            onPointerDown={_ => {
+              demoPending := false
+              completion.close()
+            }}
           />
           {completion.view}
         </div>
@@ -355,6 +413,7 @@ module App = {
               {View.signalText(() =>
                 switch Signal.get(state) {
                 | Loading => "Loading compiler…"
+                | AwaitingCompletion => "Complete the pipe"
                 | Compiling => "Compiling…"
                 | Compiled(_, []) => "Compiled ✓"
                 | Compiled(_, _) => "Warnings"
@@ -382,6 +441,7 @@ module App = {
                 highlight(code),
               ])
             | Failed(message) | Unavailable(message) => s(message)
+            | AwaitingCompletion => s("Complete the expression to see generated JavaScript here.")
             | Loading | Compiling => s("Waiting for compilation…")
             }
           )}
