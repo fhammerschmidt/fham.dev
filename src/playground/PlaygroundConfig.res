@@ -12,3 +12,7 @@ let label = state =>
   }`
 
 let stdlib = "compiler-builtins/cmij.js"
+
+let autocompleteSource = `let arr = [1, 2, 3]
+
+arr->`

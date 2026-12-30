@@ -267,6 +267,34 @@ describe("compiler-only playground", () => {
     expect(stat("dist/playground/card.png")->statIsFile)->toBe(true)
   })
 
+  test("the autocomplete demo links to its exact source and its own static card", () => {
+    let demo = "playground/autocomplete/index.html"
+    let player = meta(demo, "twitter:player")->Option.getOrThrow
+    expect(meta(demo, "twitter:card"))->toBe(Some("player"))
+    expect(player)->toBe("https://fham.dev" ++ PlaygroundLink.autocompletePlayer)
+    let query = player->String.slice(~start=player->String.indexOf("?"))
+    expect(PlaygroundLink.read(query))->toBe(PlaygroundConfig.autocompleteSource)
+    expect(PlaygroundLink.isAutocompletePlayer(query))->toBe(true)
+    expect(PlaygroundLink.isAutocompletePlayer(""))->toBe(false)
+    expect(meta(demo, "twitter:image"))->toBe(
+      Some("https://fham.dev/playground/autocomplete/card.png"),
+    )
+    expect(stat("dist/playground/autocomplete/card.png")->statIsFile)->toBe(true)
+    expect(
+      allNodes(demo)->Array.findMap(
+        node => attribute(node, "rel") == Some("canonical") ? attribute(node, "href") : None,
+      ),
+    )->toBe(Some("https://fham.dev" ++ PlaygroundLink.autocompletePath))
+    expect(allNodes(demo)->findTag("script")->attribute("src"))->toBe(
+      allNodes(landing)->findTag("script")->attribute("src"),
+    )
+    expect(allNodes(demo)->Array.findMap(node => attribute(node, "data-analysis-worker")))->toBe(
+      allNodes(landing)->Array.findMap(node => attribute(node, "data-analysis-worker")),
+    )
+    expect(html(demo))->toContain("frame-src 'none'")
+    expect(html(demo)->String.includes("unsafe-eval"))->toBe(false)
+  })
+
   test("both entrypoints load the same isolated, content-hashed browser bundle", () => {
     let source = path => allNodes(path)->findTag("script")->attribute("src")->Option.getOrThrow
     let bundle = source(landing)

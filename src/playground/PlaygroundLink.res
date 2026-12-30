@@ -84,3 +84,13 @@ let href = (~path, ~source, ~theme=Auto) => {
   }
   path ++ "?" ++ query->toString
 }
+
+let autocompletePath = "/playground/autocomplete/"
+
+let autocompletePlayer =
+  href(
+    ~path="/playground/embed/",
+    ~source=PlaygroundConfig.autocompleteSource,
+  ) ++ "&demo=autocomplete"
+
+let isAutocompletePlayer = search => params(search)->get("demo") == Some("autocomplete")

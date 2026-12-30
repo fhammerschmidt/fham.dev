@@ -82,3 +82,12 @@ footer { color: var(--muted); font-size: 10px; text-align: center; }
 .suggestion span { color: var(--muted); overflow-wrap: anywhere; min-width: 0; }
 .suggestion.selected, .suggestion:hover { background: color-mix(in srgb, var(--accent) 15%, var(--page)); }
 .topbar { flex-wrap: wrap; }
+
+.demo-hint { flex-basis: 100%; font-size: 11px; font-weight: 400; color: var(--muted); }
+
+/* Leave the three-line demo source visible above the suggestions. */
+.autocomplete .completion-popup { top: 66px; bottom: 6px; max-height: none; }
+@media (max-width: 759px) {
+  .playground.autocomplete { grid-template-rows: auto minmax(0, 1.3fr) minmax(0, .7fr) auto; }
+  .playground.embedded.autocomplete { grid-template-rows: minmax(0, 1.3fr) minmax(0, .7fr); }
+}
