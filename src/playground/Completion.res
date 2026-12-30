@@ -209,8 +209,7 @@ let make = (~editor, ~source, ~complete, ~syncEditor) => {
     }
     close()
     switch current() {
-    | Some({source, cursor})
-      if active || (cursor > 0 && source->String.slice(~start=cursor - 1, ~end=cursor) === ".") =>
+    | Some({source, cursor}) if active || shouldTrigger(~source, ~cursor) =>
       timer := Some(setTimeout(request, 150))
     | _ => ()
     }
