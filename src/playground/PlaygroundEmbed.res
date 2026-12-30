@@ -8,7 +8,6 @@ external getAttribute: (Dom.element, string) => option<string> = "getAttribute"
 @send external setAttribute: (Dom.element, string, string) => unit = "setAttribute"
 @val external search: string = "window.location.search"
 @val external pathname: string = "window.location.pathname"
-@val @scope(("window", "location")) external navigate: string => unit = "assign"
 @val external setTimeout: (unit => unit, int) => int = "setTimeout"
 @val external clearTimeout: int => unit = "clearTimeout"
 type target = {value: string}
@@ -60,54 +59,46 @@ let highlight = code =>
 type state =
   Loading | Unavailable(string) | Compiling | Compiled(string, array<string>) | Failed(string)
 
-type compiler = Released(PlaygroundCompiler.compiler) | Preview(PreviewClient.t)
+let unavailableMessage =
+  "The experimental compiler (PR #" ++
+  PlaygroundConfig.compilerPr ++ ") may be unavailable or expired. Your source is still editable and shareable."
 
-let load = async (~version, ~workerPath) =>
-  switch version {
-  | PlaygroundConfig.Preview =>
-    let path = workerPath->Option.getOrThrow(~message="Preview worker unavailable")
-    let client = PreviewClient.make(path)
-    try {
-      switch await client.request(Initialize) {
-      | Initialized => Preview(client)
-      | _ => panic("Unexpected preview response")
-      }
-    } catch {
-    | error =>
-      client.dispose()
-      throw(error)
+let load = async workerSource => {
+  let encoded = workerSource->Option.getOrThrow(~message="Compiler worker unavailable")
+  if !(encoded->String.startsWith("b:")) {
+    panic("Invalid compiler worker payload")
+  }
+  let client = CompilerClient.make(PlaygroundLink.decode(encoded))
+  try {
+    switch await client.request(Initialize) {
+    | Initialized => client
+    | _ => panic("Unexpected compiler response")
     }
-  | version => Released(await PlaygroundCompiler.load(version))
+  } catch {
+  | error =>
+    client.dispose()
+    throw(error)
+  }
+}
+
+let compile = async (client: CompilerClient.t, source) =>
+  switch await client.request(Compile(source)) {
+  | CompilerClient.Compiled(result) => result
+  | _ => panic("Unexpected compiler response")
   }
 
-let compile = async (compiler, source) =>
-  switch compiler {
-  | Released(compiler) => PlaygroundCompiler.compile(compiler, source)
-  | Preview(client) =>
-    switch await client.request(Compile(source)) {
-    | PreviewClient.Compiled(result) => result
-    | _ => panic("Unexpected preview response")
-    }
-  }
-
-let format = async (compiler, source) =>
-  switch compiler {
-  | Released(compiler) => PlaygroundCompiler.format(compiler, source)
-  | Preview(client) =>
-    switch await client.request(Format(source)) {
-    | Formatted(result) => result
-    | _ => panic("Unexpected preview response")
-    }
+let format = async (client: CompilerClient.t, source) =>
+  switch await client.request(Format(source)) {
+  | Formatted(result) => result
+  | _ => panic("Unexpected compiler response")
   }
 
 module App = {
   @jsx.component
   let make = () => {
-    let (initial, selectedVersion) = PlaygroundLink.read(search)
+    let initial = PlaygroundLink.read(search)
     let theme = PlaygroundLink.theme(search)
     root->setAttribute("data-theme", PlaygroundLink.themeId(theme))
-    let preview = pathname->String.includes("/preview/")
-    let version = preview ? PlaygroundConfig.Preview : selectedVersion
     let source = Signal.make(initial)
     let state = Signal.make(Loading)
     let editor = View.Ref.make()
@@ -133,38 +124,32 @@ module App = {
     })
     let compiler = Signal.make(None)
     let embedded = pathname->String.includes("/embed")
-    let workerPath = if preview {
+    let workerSource =
       document
       ->getElementById("app")
       ->Option.flatMap(element => element->getAttribute("data-analysis-worker"))
-    } else {
-      None
-    }
 
     Effect.run(() => {
       let active = ref(true)
       let run = async () => {
         try {
-          let instance = await load(~version, ~workerPath)
+          let instance = await load(workerSource)
           if active.contents {
             Signal.set(compiler, Some(instance))
           } else {
-            switch instance {
-            | Preview(client) => client.dispose()
-            | _ => ()
-            }
+            instance.dispose()
           }
         } catch {
         | JsExn(error) =>
           if active.contents {
             Signal.set(
               state,
-              Unavailable(error->JsExn.message->Option.getOr("Compiler unavailable")),
+              Unavailable(unavailableMessage ++ "\n\n" ++ error->JsExn.message->Option.getOr("")),
             )
           }
         | _ =>
           if active.contents {
-            Signal.set(state, Unavailable("Compiler unavailable. Try again."))
+            Signal.set(state, Unavailable(unavailableMessage))
           }
         }
       }
@@ -173,7 +158,7 @@ module App = {
         () => {
           active := false
           switch Signal.peek(compiler) {
-          | Some(Preview(client)) => client.dispose()
+          | Some(client) => client.dispose()
           | _ => ()
           }
         },
@@ -229,7 +214,7 @@ module App = {
           try {
             let result = await format(compiler, sourceText)
 
-            // Do not overwrite text the user entered while the preview worker was busy.
+            // Do not overwrite text the user entered while the compiler worker was busy.
             if Signal.peek(source) === sourceText {
               switch result {
               | Ok(formatted) if formatted->String.length > PlaygroundLink.limit =>
@@ -271,45 +256,38 @@ module App = {
       }
     }
 
-    let completion = if preview {
-      let complete = async (source, position) =>
-        switch Signal.peek(compiler) {
-        | Some(Preview(client)) =>
-          switch await client.request(Complete(source, position)) {
-          | Completions(result) => result
-          | _ => panic("Unexpected preview response")
-          }
-        | _ => panic("Preview compiler unavailable. Try the released playground.")
+    let complete = async (source, position) =>
+      switch Signal.peek(compiler) {
+      | Some(client) =>
+        switch await client.request(Complete(source, position)) {
+        | Completions(result) => result
+        | _ => panic("Unexpected compiler response")
         }
-      Some(Completion.make(~editor, ~source, ~complete, ~syncEditor))
-    } else {
-      None
-    }
+      | None => panic(unavailableMessage)
+      }
+    let completion = Completion.make(~editor, ~source, ~complete, ~syncEditor)
 
-    let openLink =
+    let shareLink = (~path, ~label) =>
       <a
         class="open-link"
         target="_blank"
         attrs=[("rel", "noopener noreferrer")]
-        href={() =>
-          PlaygroundLink.href(
-            ~path=preview || embedded ? "/playground/" : "/playground/embed/",
-            ~source=Signal.get(source),
-            ~theme,
-            ~version=preview ? PlaygroundConfig.Alpha : version,
-          )}
+        href={() => PlaygroundLink.href(~path, ~source=Signal.get(source), ~theme)}
       >
-        {s(preview ? "Released playground" : embedded ? "Open full" : "Embed link")}
+        {s(label)}
       </a>
 
-    <main class={preview ? "playground preview" : embedded ? "playground embedded" : "playground"}>
+    <main class={embedded ? "playground embedded" : "playground"}>
       {if !embedded {
         <header class="topbar">
           <div class="brand">
             <PipeMark class="mark" />
-            {s(preview ? "ReScript Preview" : "ReScript Playground")}
+            {s("ReScript Playground")}
           </div>
-          {openLink}
+          <div class="share-links">
+            {shareLink(~path="/playground/", ~label="Share link")}
+            {shareLink(~path="/playground/embed/", ~label="Embed link")}
+          </div>
         </header>
       } else {
         View.empty()
@@ -318,18 +296,14 @@ module App = {
         <div class="panel-heading">
           <label for_="source"> {s("ReScript")} </label>
           <div class="source-actions">
-            {switch completion {
-            | Some(completion) =>
-              <button
-                class="format"
-                title="Code completion (Ctrl+Space)"
-                disabled={() => Signal.get(compiler)->Option.isNone}
-                onClick={_ => completion.request()}
-              >
-                {s("Complete")}
-              </button>
-            | None => View.empty()
-            }}
+            <button
+              class="format"
+              title="Code completion (Ctrl+Space)"
+              disabled={() => Signal.get(compiler)->Option.isNone}
+              onClick={_ => completion.request()}
+            >
+              {s("Complete")}
+            </button>
             <button
               class="format"
               disabled={() => Signal.get(compiler)->Option.isNone}
@@ -337,39 +311,9 @@ module App = {
             >
               {s("Format")}
             </button>
-            <select
-              class="version"
-              ariaLabel="Compiler version"
-              onChange={event => {
-                let id = (event->eventTarget).value
-                let next = PlaygroundConfig.parseVersion(Some(id))
-                if id !== PlaygroundConfig.versionId(version) {
-                  PlaygroundLink.href(
-                    ~path=embedded ? "/playground/embed/" : "/playground/",
-                    ~source=Signal.peek(source),
-                    ~theme,
-                    ~version=next,
-                  )->navigate
-                }
-              }}
-            >
-              {View.fragment(
-                (
-                  preview
-                    ? [PlaygroundConfig.Preview, ...PlaygroundConfig.versions]
-                    : PlaygroundConfig.versions
-                )->Array.map(candidate => {
-                  let id = PlaygroundConfig.versionId(candidate)
-                  <option value=id attrs={candidate === version ? [("selected", "")] : []}>
-                    {s(
-                      id->String.slice(~start=1) ++ (
-                          candidate === PlaygroundConfig.Preview ? " preview" : ""
-                        ),
-                    )}
-                  </option>
-                }),
-              )}
-            </select>
+            <span class="compiler-version" title="Experimental compiler PR #9686">
+              {s(PlaygroundConfig.compilerVersion ++ " · PR")}
+            </span>
           </div>
         </div>
         <div class="source-editor">
@@ -380,30 +324,25 @@ module App = {
             id="source"
             ref=editor
             value={MaybeSignal.reactive(source)}
-            attrs={[
-              ...preview
-                ? [
-                    ("aria-autocomplete", "list"),
-                    ("aria-controls", "completion-list"),
-                    ("aria-expanded", "false"),
-                  ]
-                : [],
+            attrs=[
+              ("aria-autocomplete", "list"),
+              ("aria-controls", "completion-list"),
+              ("aria-expanded", "false"),
               ("spellcheck", "false"),
               ("autocapitalize", "off"),
               ("autocomplete", "off"),
               ("maxlength", Int.toString(PlaygroundLink.limit)),
-            ]}
+            ]
             onInput={event => {
               Signal.set(source, (event->eventTarget).value)
               requestAnimationFrame(syncEditor)->ignore
-              completion->Option.forEach(completion => completion.onInput())
+              completion.onInput()
             }}
-            onKeyDown={event =>
-              completion->Option.forEach(completion => completion.onKeyDown(event))}
-            onBlur={_ => completion->Option.forEach(completion => completion.close())}
-            onPointerDown={_ => completion->Option.forEach(completion => completion.close())}
+            onKeyDown={event => completion.onKeyDown(event)}
+            onBlur={_ => completion.close()}
+            onPointerDown={_ => completion.close()}
           />
-          {completion->Option.mapOr(View.empty(), completion => completion.view)}
+          {completion.view}
         </div>
       </section>
       <section class="panel output-panel">
@@ -424,7 +363,7 @@ module App = {
                 }
               )}
             </span>
-            {embedded ? openLink : View.empty()}
+            {embedded ? shareLink(~path="/playground/", ~label="Open full") : View.empty()}
           </div>
         </div>
         <pre
@@ -451,9 +390,7 @@ module App = {
       {if !embedded {
         <footer>
           {s(
-            preview
-              ? "Experimental PR compiler · Complete or Ctrl+Space, ↑/↓ then Tab · No JS execution"
-              : "Compiled locally in your browser. Generated JavaScript is never executed.",
+            "Experimental PR #9686 · Complete or Ctrl+Space, ↑/↓ then Tab · No JS execution",
           )}
         </footer>
       } else {

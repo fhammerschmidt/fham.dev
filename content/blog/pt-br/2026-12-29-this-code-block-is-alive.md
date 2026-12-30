@@ -5,7 +5,7 @@ slug: this-code-block-is-alive
 description: Edite um pequeno exemplo inspirado em Pac-Man e veja o JavaScript que ReScript gera.
 aiDisclosure: true
 aiTranslation: true
-sourceRevision: sha256-c41bc0da361556f3eabf85958a8b8a09f5af5e5d0cce6382abd282e8e0eaccad
+sourceRevision: sha256-306da4280652bcdda8091c949dd394da88fb401d4a7f29d72da36ffa7f71a797
 playground:
   description: Edite uma pequena função de pontuação inspirada em Pac-Man e veja o JavaScript que ReScript produz.
 ---
@@ -14,7 +14,7 @@ No meu último artigo, mencionei que queria adicionar exemplos interativos de Re
 
 <!--truncate-->
 
-O pequeno editor abaixo foi feito com [Xote](https://xote.dev/) e utiliza a versão alfa mais recente publicada de ReScript 13 (`13.0.0-alpha.8`). Pensei que um exemplo inspirado em Pac-Man seria um pouco mais divertido que mais um Hello World.
+O pequeno editor abaixo foi feito com [Xote](https://xote.dev/). Originalmente, usava a versão alfa de ReScript 13 mais recente publicada na época (`13.0.0-alpha.8`). Agora usa a versão experimental do compilador indicada na barra de ferramentas. Pensei que um exemplo inspirado em Pac-Man seria um pouco mais divertido que mais um Hello World.
 
 <!--playground-->
 

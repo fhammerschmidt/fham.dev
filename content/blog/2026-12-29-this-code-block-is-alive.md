@@ -20,7 +20,7 @@ In my last post I mentioned that I would like to add interactive ReScript exampl
 
 <!--truncate-->
 
-The little editor below is powered by [Xote](https://xote.dev/) and uses the latest published ReScript 13 alpha (`13.0.0-alpha.8`). I thought Pac-Man might be a bit more fun than another Hello World.
+The little editor below is powered by [Xote](https://xote.dev/). It originally used the latest published ReScript 13 alpha (`13.0.0-alpha.8`) and now runs the experimental compiler build shown in the toolbar. I thought Pac-Man might be a bit more fun than another Hello World.
 
 <!--playground-->
 

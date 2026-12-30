@@ -13,7 +13,6 @@ body { margin: 0; background: var(--page); color: var(--ink); }
 body.embedded { background: transparent; }
 .playground.embedded { padding: 0; gap: 6px; max-width: none; grid-template-rows: minmax(0, .9fr) minmax(0, 1.1fr); }
 .embedded .panel-heading { padding: 4px 6px; }
-.embedded .source-actions { flex-wrap: wrap; }
 .embedded .open-link { font-size: 11px; font-weight: 500; }
 .output-actions { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .embedded .output-actions { flex-wrap: wrap; justify-content: flex-end; gap: 4px 8px; }
@@ -23,16 +22,18 @@ body.embedded { background: transparent; }
 .mark { color: var(--accent); width: 24px; height: 24px; flex: none; }
 .open-link { color: var(--ink); text-decoration-color: var(--accent); text-underline-offset: 3px; white-space: nowrap; }
 .open-link:hover { color: var(--accent); }
+.share-links { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+.compiler-version { font-size: 10px; font-weight: 500; color: var(--muted); white-space: nowrap; }
 .panel { overflow: hidden; min-height: 0; display: grid; grid-template-rows: auto minmax(0, 1fr); border: 1px solid var(--line); border-radius: 6px; background: var(--panel); }
 .panel-heading { padding: 5px 9px; background: var(--page); border-bottom: 1px solid var(--line); font-weight: 600; }
 .panel-heading h2 { font: inherit; margin: 0; }
 .status { color: var(--muted); font-size: 11px; font-weight: 500; }
 .source-panel .panel-heading { flex-wrap: wrap; }
-.source-actions { display: flex; align-items: center; gap: 5px; min-width: 0; }
-.version, .format { color: var(--ink); background: var(--page); border: 1px solid var(--line); border-radius: 4px; font: 500 11px/1.35 system-ui, sans-serif; padding: 2px 4px; max-width: 100%; cursor: pointer; }
+.source-actions { display: flex; align-items: center; gap: 5px; min-width: 0; flex-wrap: wrap; justify-content: flex-end; }
+.format { color: var(--ink); background: var(--page); border: 1px solid var(--line); border-radius: 4px; font: 500 11px/1.35 system-ui, sans-serif; padding: 2px 4px; max-width: 100%; cursor: pointer; }
 .format { white-space: nowrap; }
 .format:disabled { opacity: .55; cursor: default; }
-.version:focus-visible, .format:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.format:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 textarea, pre { margin: 0; font: 12px/1.55 Menlo, Consolas, monospace; padding: 9px; min-height: 0; width: 100%; color: var(--ink); background: transparent; overflow: auto; tab-size: 2; }
 textarea { border: 0; resize: none; outline-offset: -2px; }
 textarea:focus-visible { outline: 2px solid var(--accent); }
@@ -71,14 +72,13 @@ footer { color: var(--muted); font-size: 10px; text-align: center; }
 /* Text stays readable when an explicit theme differs from the host. */
 .embedded :is(.error, .open-link:hover) { color: var(--keyword); }
 
-/* The experimental completion panel is present only on the explicit preview route. */
-.preview .source-editor { position: relative; }
-.preview .completion-popup { position: absolute; z-index: 1; left: 8px; right: 12px; bottom: 6px; max-height: 85%; overflow: auto; }
-.preview #completion-list, .preview .completion-hint { background: var(--page); border: 1px solid var(--line); border-radius: 5px; box-shadow: 0 3px 8px #0003; }
-.preview .completion-hint { padding: 6px 9px; }
-.preview .suggestion { display: flex; align-items: baseline; gap: 8px; padding: 4px 8px; cursor: pointer; font: 12px/1.35 Menlo, Consolas, monospace; }
-.preview .suggestion strong { color: var(--ink); }
-.preview .suggestion span { color: var(--muted); overflow-wrap: anywhere; min-width: 0; }
-.preview .suggestion.selected, .preview .suggestion:hover { background: color-mix(in srgb, var(--accent) 15%, var(--page)); }
-.preview .source-actions { flex-wrap: wrap; justify-content: flex-end; }
-.preview .topbar { flex-wrap: wrap; }
+/* Semantic completion is available in both full and compact playgrounds. */
+.source-editor { position: relative; }
+.completion-popup { position: absolute; z-index: 1; left: 8px; right: 12px; bottom: 6px; max-height: 85%; overflow: auto; }
+#completion-list, .completion-hint { background: var(--page); border: 1px solid var(--line); border-radius: 5px; box-shadow: 0 3px 8px #0003; }
+.completion-hint { padding: 6px 9px; }
+.suggestion { display: flex; align-items: baseline; gap: 8px; padding: 4px 8px; cursor: pointer; font: 12px/1.35 Menlo, Consolas, monospace; }
+.suggestion strong { color: var(--ink); }
+.suggestion span { color: var(--muted); overflow-wrap: anywhere; min-width: 0; }
+.suggestion.selected, .suggestion:hover { background: color-mix(in srgb, var(--accent) 15%, var(--page)); }
+.topbar { flex-wrap: wrap; }

@@ -78,7 +78,7 @@ let playgroundCard = (meta: Markdown.metadata, inherited: option<Content.playgro
         ) {
           panic("Invalid playground image: " ++ image)
         }
-        let player = PlaygroundLink.href(~path="/playground/embed/", ~source, ~version=Alpha)
+        let player = PlaygroundLink.href(~path="/playground/embed/", ~source)
         Some({
           Content.player: baseUrl ++ player,
           image: baseUrl ++ image,

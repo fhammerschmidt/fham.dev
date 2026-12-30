@@ -16,15 +16,6 @@ type formatOutput = {
   errors?: array<diagnostic>,
 }
 
-type script
-type document
-@val external document: document = "document"
-@send external makeScript: (document, @as("script") _) => script = "createElement"
-@get external head: document => Dom.element = "head"
-@send external append: (Dom.element, script) => unit = "appendChild"
-@set external setSrc: (script, string) => unit = "src"
-@set external setOnLoad: (script, unit => unit) => unit = "onload"
-@set external setOnError: (script, unit => unit) => unit = "onerror"
 @val external global: option<api> = "globalThis.rescript_compiler"
 @get external apiVersion: api => string = "api_version"
 @send external make: api => compiler = "make"
@@ -34,35 +25,14 @@ type document
 @send external compileSource: (language, string) => output = "compile"
 @send external formatSource: (language, string) => formatOutput = "format"
 
-let loadScript = src =>
-  Promise.make((resolve, reject) => {
-    let script = document->makeScript
-    script->setOnLoad(() => resolve())
-    script->setOnError(() =>
-      reject(JsError.make("Could not load the ReScript compiler. Try again."))
-    )
-    script->setSrc(src)
-    document->head->append(script)
-  })
-
-let makeInstance = version => {
+let makeInstance = () => {
   let api = global->Option.getOrThrow(~message="Compiler API unavailable")
   let instance = api->make
-  if (
-    version === PlaygroundConfig.Preview &&
-      (instance->compilerVersion !== PlaygroundConfig.previewVersion || api->apiVersion !== "8")
-  ) {
-    panic("Compiler preview version mismatch")
+  if instance->compilerVersion !== PlaygroundConfig.compilerVersion || api->apiVersion !== "8" {
+    panic("Experimental compiler version mismatch")
   }
   instance->setModuleSystem("esmodule")
   instance
-}
-
-let load = async version => {
-  let root = PlaygroundConfig.compilerRoot(version)
-  await loadScript(root ++ "/compiler.js")
-  await loadScript(root ++ "/" ++ PlaygroundConfig.stdlib)
-  makeInstance(version)
 }
 
 let message = (diagnostic: diagnostic) =>

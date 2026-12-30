@@ -13,7 +13,7 @@ In meinem letzten Beitrag habe ich erwähnt, dass ich gerne interaktive ReScript
 
 <!--truncate-->
 
-Der kleine Editor weiter unten wurde mit [Xote](https://xote.dev/) gebaut und verwendet die aktuellste veröffentlichte Vorabversion von ReScript 13 (`13.0.0-alpha.8`). Ich dachte mir, ein Beispiel mit Pac-Man macht vielleicht ein bisschen mehr Spaß als das übliche „Hello World“.
+Der kleine Editor weiter unten wurde mit [Xote](https://xote.dev/) gebaut. Ursprünglich verwendete er die damals neueste veröffentlichte Vorabversion von ReScript 13 (`13.0.0-alpha.8`). Inzwischen läuft er mit der experimentellen Compiler-Version, die in der Werkzeugleiste angezeigt wird. Ich dachte mir, ein Beispiel mit Pac-Man macht vielleicht ein bisschen mehr Spaß als das übliche „Hello World“.
 
 <!--playground-->
 

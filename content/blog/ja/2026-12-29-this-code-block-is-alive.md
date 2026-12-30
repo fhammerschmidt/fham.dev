@@ -5,7 +5,7 @@ slug: this-code-block-is-alive
 description: パックマンにちなんだ小さな例を編集して、ReScript が生成する JavaScript を確認できます。
 aiDisclosure: true
 aiTranslation: true
-sourceRevision: sha256-c41bc0da361556f3eabf85958a8b8a09f5af5e5d0cce6382abd282e8e0eaccad
+sourceRevision: sha256-306da4280652bcdda8091c949dd394da88fb401d4a7f29d72da36ffa7f71a797
 playground:
   description: パックマンのスコアを計算する小さな関数を編集して、ReScript が生成する JavaScript を見てみましょう。
 ---
@@ -14,7 +14,7 @@ playground:
 
 <!--truncate-->
 
-下の小さなエディタは [Xote](https://xote.dev/) で作られていて、現在公開されている最新の ReScript 13 のアルファ版（`13.0.0-alpha.8`）を使っています。また Hello World を使うより、パックマンを題材にしたほうが少し面白いかなと思いました。
+下の小さなエディタは [Xote](https://xote.dev/) で作りました。最初は当時公開されていた最新の ReScript 13 のアルファ版（`13.0.0-alpha.8`）を使っていましたが、現在はツールバーに表示されている実験版のコンパイラを使っています。また Hello World を使うより、パックマンを題材にしたほうが少し面白いかなと思いました。
 
 <!--playground-->
 

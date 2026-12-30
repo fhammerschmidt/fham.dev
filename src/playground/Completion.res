@@ -116,11 +116,11 @@ let make = (~editor, ~source, ~complete, ~syncEditor) => {
         } catch {
         | JsExn(error) =>
           if isCurrent() {
-            setMenu(Failed(error->JsExn.message->Option.getOr("Preview analysis unavailable")))
+            setMenu(Failed(error->JsExn.message->Option.getOr("Experimental analysis unavailable")))
           }
         | _ =>
           if isCurrent() {
-            setMenu(Failed("Preview analysis unavailable. Try the released playground."))
+            setMenu(Failed("Experimental compiler analysis unavailable."))
           }
         }
       }
