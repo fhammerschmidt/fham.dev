@@ -39,24 +39,25 @@ let base64Bytes = value => {
   bytes
 }
 
+let decode = value =>
+  if value->String.startsWith("b:") {
+    decoder()->decodeBytes(value->String.slice(~start=2)->base64Bytes)
+  } else {
+    value
+  }
+
 let read = search => {
   let query = params(search)
-  let version = PlaygroundConfig.parseVersion(query->get("version"))
-  let source = switch query->get("code") {
+  switch query->get("code") {
   | Some(value) if value->String.length <= limit * 6 =>
     try {
-      let decoded = if value->String.startsWith("b:") {
-        decoder()->decodeBytes(value->String.slice(~start=2)->base64Bytes)
-      } else {
-        value
-      }
+      let decoded = decode(value)
       decoded->String.length <= limit ? decoded : PlaygroundConfig.source
     } catch {
     | _ => PlaygroundConfig.source
     }
   | _ => PlaygroundConfig.source
   }
-  (source, version)
 }
 
 type theme = Auto | Light | Dark
@@ -75,10 +76,9 @@ let themeId = theme =>
   | Dark => "dark"
   }
 
-let href = (~path, ~source, ~theme=Auto, ~version) => {
+let href = (~path, ~source, ~theme=Auto) => {
   let query = params("")
   query->set("code", encode(source))
-  query->set("version", PlaygroundConfig.versionId(version))
   if theme !== Auto {
     query->set("theme", themeId(theme))
   }

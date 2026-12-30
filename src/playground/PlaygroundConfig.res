@@ -1,23 +1,7 @@
-type version = Alpha | Stable | Preview
-
-// An explicitly selected, temporary PR build. Ordinary playground URLs never use it.
-let previewVersion = "13.0.0-alpha.9"
-let previewRoot = "https://cdn.rescript-lang.org/dev-playground-bundles/pr-9686/bundle"
-
-let versions = [Alpha, Stable]
-
-let versionId = version =>
-  switch version {
-  | Alpha => "v13.0.0-alpha.8"
-  | Stable => "v12.3.1"
-  | Preview => "v" ++ previewVersion
-  }
-
-let parseVersion = value =>
-  switch value {
-  | Some("v12.3.1") => Stable
-  | _ => Alpha
-  }
+// The playground intentionally tracks this temporary compiler PR build.
+let compilerVersion = "13.0.0-alpha.9"
+let compilerRoot = "https://cdn.rescript-lang.org/dev-playground-bundles/pr-9686/bundle"
+let compilerPr = "9686"
 
 let source = `type status = Loading | Ready(string)
 
@@ -26,11 +10,5 @@ let label = state =>
   | Loading => "Loading…"
   | Ready(name) => "Hello " ++ name
   }`
-
-let compilerRoot = version =>
-  switch version {
-  | Preview => previewRoot
-  | _ => "https://rescript-lang.pages.dev/playground-bundles/" ++ versionId(version)
-  }
 
 let stdlib = "compiler-builtins/cmij.js"

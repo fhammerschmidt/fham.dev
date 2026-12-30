@@ -5,7 +5,7 @@ slug: this-code-block-is-alive
 description: 작은 팩맨 예제를 직접 편집하고 ReScript가 생성하는 JavaScript를 확인해 보세요.
 aiDisclosure: true
 aiTranslation: true
-sourceRevision: sha256-c41bc0da361556f3eabf85958a8b8a09f5af5e5d0cce6382abd282e8e0eaccad
+sourceRevision: sha256-306da4280652bcdda8091c949dd394da88fb401d4a7f29d72da36ffa7f71a797
 playground:
   description: 팩맨의 점수를 계산하는 작은 함수를 편집하고 ReScript가 생성하는 JavaScript를 살펴보세요.
 ---
@@ -14,7 +14,7 @@ playground:
 
 <!--truncate-->
 
-아래의 작은 에디터는 [Xote](https://xote.dev/)로 만들었으며, 현재 공개된 최신 ReScript 13 알파 버전(`13.0.0-alpha.8`)을 사용합니다. 또 하나의 Hello World보다는 팩맨 예제가 조금 더 재미있을 것 같았습니다.
+아래의 작은 에디터는 [Xote](https://xote.dev/)로 만들었습니다. 처음에는 당시 최신 공개 ReScript 13 알파 버전(`13.0.0-alpha.8`)을 사용했고, 이제는 도구 모음에 표시된 실험용 컴파일러 버전을 사용합니다. 또 하나의 Hello World보다는 팩맨 예제가 조금 더 재미있을 것 같았습니다.
 
 <!--playground-->
 

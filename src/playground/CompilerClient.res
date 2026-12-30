@@ -16,6 +16,26 @@ type response = {id: int, answer: result<answer, string>}
 type worker
 type messageEvent = {data: response}
 @new external makeWorker: string => worker = "Worker"
+type blob
+type blobOptions = {@as("type") mime: string}
+@new external makeBlob: (array<string>, blobOptions) => blob = "Blob"
+@val @scope("URL") external createObjectURL: blob => string = "createObjectURL"
+@val @scope("URL") external revokeObjectURL: string => unit = "revokeObjectURL"
+
+let createWorker = source => {
+  // A URL-based Worker is rejected inside opaque-origin sandboxed iframes.
+  // This source is the trusted, encoded build artifact in the static page.
+  let url = createObjectURL(makeBlob([source], {mime: "application/javascript"}))
+  try {
+    let worker = makeWorker(url)
+    revokeObjectURL(url)
+    worker
+  } catch {
+  | error =>
+    revokeObjectURL(url)
+    throw(error)
+  }
+}
 @set external setMessageHandler: (worker, messageEvent => unit) => unit = "onmessage"
 @set external setErrorHandler: (worker, Dom.event => unit) => unit = "onerror"
 @send external postMessage: (worker, request) => unit = "postMessage"
@@ -27,8 +47,8 @@ type pending = {finish: result<answer, string> => unit, timeout: int}
 type t = {request: operation => promise<answer>, dispose: unit => unit}
 
 // A single worker owns both compiler and analysis APIs, including their CMI filesystem.
-let make = path => {
-  let worker = makeWorker(path)
+let make = source => {
+  let worker = createWorker(source)
   let pending = Map.make()
   let nextId = ref(0)
   let closed = ref(false)
@@ -43,7 +63,9 @@ let make = path => {
       pending->Map.clear
     }
   }
-  worker->setErrorHandler(_ => fail("Preview compiler unavailable. Try the released playground."))
+  worker->setErrorHandler(_ =>
+    fail("Experimental compiler unavailable. Your source is still editable.")
+  )
   worker->setMessageHandler(event => {
     let {id, answer} = event.data
     pending
@@ -57,7 +79,7 @@ let make = path => {
   let request = operation =>
     Promise.make((resolve, reject) => {
       if closed.contents {
-        reject(JsError.make("Preview compiler unavailable. Try the released playground."))
+        reject(JsError.make("Experimental compiler unavailable. Your source is still editable."))
       } else {
         let id = nextId.contents
         nextId := id + 1
@@ -67,12 +89,12 @@ let make = path => {
           | Error(message) => reject(JsError.make(message))
           }
         let timeout = setTimeout(
-          () => fail("Preview compiler timed out. Try the released playground."),
+          () => fail("Experimental compiler timed out. Your source is still editable."),
           30000,
         )
         pending->Map.set(id, {finish, timeout})
         worker->postMessage({id, operation})
       }
     })
-  {request, dispose: () => fail("Preview closed")}
+  {request, dispose: () => fail("Compiler closed")}
 }

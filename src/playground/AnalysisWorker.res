@@ -1,4 +1,4 @@
-open PreviewClient
+open CompilerClient
 
 type api
 type scope
@@ -27,17 +27,17 @@ let load = () =>
   switch initialized.contents {
   | Some(loaded) => loaded
   | None =>
-    let root = PlaygroundConfig.previewRoot
+    let root = PlaygroundConfig.compilerRoot
     importScripts(root ++ "/compiler-with-analysis.js")
     importScripts(root ++ "/" ++ PlaygroundConfig.stdlib)
-    let compiler = PlaygroundCompiler.makeInstance(Preview)
+    let compiler = PlaygroundCompiler.makeInstance()
     let api = global->Option.getOrThrow(~message="Analysis API unavailable")
     if (
       api->apiVersion !== "1" ||
       api->compilerApiVersion !== "8" ||
-      api->version !== PlaygroundConfig.previewVersion
+      api->version !== PlaygroundConfig.compilerVersion
     ) {
-      panic("Analysis preview version mismatch")
+      panic("Experimental analysis version mismatch")
     }
     let loaded = (compiler, api)
     initialized := Some(loaded)
@@ -51,7 +51,7 @@ self->setMessageHandler(event => {
     | (Initialize, _) =>
       load()->ignore
       Ok(Initialized)
-    | (_, None) => Error("Preview compiler has not initialized")
+    | (_, None) => Error("Experimental compiler has not initialized")
     | (operation, Some((compiler, api))) =>
       switch operation {
       | Initialize => Ok(Initialized)
@@ -62,8 +62,8 @@ self->setMessageHandler(event => {
       }
     }
   } catch {
-  | JsExn(error) => Error(error->JsExn.message->Option.getOr("Preview compiler unavailable"))
-  | _ => Error("Preview compiler unavailable")
+  | JsExn(error) => Error(error->JsExn.message->Option.getOr("Experimental compiler unavailable"))
+  | _ => Error("Experimental compiler unavailable")
   }
   self->postMessage({id, answer})
 })

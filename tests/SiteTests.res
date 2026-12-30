@@ -275,12 +275,13 @@ describe("compiler-only playground", () => {
     expect(stat(Path.join("dist", bundle))->statIsFile)->toBe(true)
     expect(html(bundle)->String.includes("@rescript/react/"))->toBe(false)
     expect(html(bundle)->String.includes("React bindings"))->toBe(false)
-    expect(html(bundle))->toContain("compiler-builtins/cmij.js")
     [landing, embed]->Array.forEach(
       path => {
         let all = allNodes(path)
         expect(all->Array.filter(node => tag(node, "script")))->toHaveLength(1)
-        expect(html(path))->toContain("script-src 'self' https://rescript-lang.pages.dev;")
+        expect(html(path))->toContain(
+          "script-src 'self' https://cdn.rescript-lang.org; worker-src blob:;",
+        )
         expect(html(path))->toContain("frame-src 'none'")
         expect(html(path)->String.includes("unsafe-eval"))->toBe(false)
         expect(html(path)->String.includes("'unsafe-inline'"))->toBe(false)
@@ -306,59 +307,51 @@ describe("compiler-only playground", () => {
     expect(css)->toContain(":root[data-theme=\"dark\"]")
     expect(css)->toContain("@supports (display: grid)")
   })
-  test("explicit themes roundtrip without changing code or version", () => {
+  test("explicit themes roundtrip without changing code", () => {
     expect(PlaygroundLink.theme(""))->toBe(PlaygroundLink.Auto)
     expect(PlaygroundLink.theme("?theme=auto"))->toBe(Auto)
     expect(PlaygroundLink.theme("?theme=unexpected"))->toBe(Auto)
     [PlaygroundLink.Light, Dark]->Array.forEach(
       theme => {
         let source = "let x = 1"
-        let href = PlaygroundLink.href(~path="/playground/embed/", ~source, ~theme, ~version=Stable)
+        let href = PlaygroundLink.href(~path="/playground/embed/", ~source, ~theme)
         let query = href->String.slice(~start=href->String.indexOf("?"))
         expect(PlaygroundLink.theme(query))->toBe(theme)
-        let (decoded, version) = PlaygroundLink.read(query)
-        expect(decoded)->toBe(source)
-        expect(version)->toBe(Stable)
+        expect(PlaygroundLink.read(query))->toBe(source)
       },
     )
   })
 
-  test("share links preserve Unicode source and restrict compiler versions", () => {
+  test("share links preserve Unicode and legacy source without compiler selection", () => {
     let source = `let message = "Grüße, ReScript ♥"`
-    let href = PlaygroundLink.href(~path="/playground/embed/", ~source, ~version=Stable)
+    let href = PlaygroundLink.href(~path="/playground/embed/", ~source)
     let query = href->String.slice(~start=href->String.indexOf("?"))
-    let (decoded, version) = PlaygroundLink.read(query)
-    expect(decoded)->toBe(source)
-    expect(version)->toBe(PlaygroundConfig.Stable)
-    // Older links may carry react=1. The source survives, but new links omit it.
-    let legacyQuery = query ++ "&react=1&theme=dark"
-    let (legacySource, legacyVersion) = PlaygroundLink.read(legacyQuery)
-    expect(legacySource)->toBe(source)
-    expect(legacyVersion)->toBe(Stable)
-    expect(PlaygroundLink.theme(legacyQuery))->toBe(Dark)
-    let canonical = PlaygroundLink.href(
-      ~path="/playground/embed/",
-      ~source=legacySource,
-      ~version=legacyVersion,
-      ~theme=PlaygroundLink.theme(legacyQuery),
+    expect(PlaygroundLink.read(query))->toBe(source)
+    [
+      "v12.3.1",
+      "v13.0.0-alpha.8",
+      "v13.0.0-alpha.9",
+      "https://other.example/bundle",
+    ]->Array.forEach(
+      version => {
+        let legacyQuery = query ++ "&version=" ++ version ++ "&react=1&theme=dark"
+        expect(PlaygroundLink.read(legacyQuery))->toBe(source)
+        expect(PlaygroundLink.theme(legacyQuery))->toBe(Dark)
+        let share = PlaygroundLink.href(
+          ~path="/playground/",
+          ~source=PlaygroundLink.read(legacyQuery),
+          ~theme=PlaygroundLink.theme(legacyQuery),
+        )
+        expect(share->String.includes("react="))->toBe(false)
+        expect(share->String.includes("version="))->toBe(false)
+        expect(share)->toContain("theme=dark")
+      },
     )
-    expect(canonical->String.includes("react="))->toBe(false)
-    expect(canonical)->toContain("theme=dark")
-    expect(PlaygroundConfig.stdlib)->toBe("compiler-builtins/cmij.js")
-    let (_, invalidVersion) = PlaygroundLink.read("?version=https://other.example/bundle")
-    expect(invalidVersion)->toBe(PlaygroundConfig.Alpha)
-    let (invalidSource, _) = PlaygroundLink.read("?code=b:%25")
-    expect(invalidSource)->toBe(PlaygroundConfig.source)
-    expect(PlaygroundConfig.versionId(Alpha))->toBe("v13.0.0-alpha.8")
-    expect(PlaygroundConfig.versions->Array.map(PlaygroundConfig.versionId)->Array.join(","))->toBe(
-      "v13.0.0-alpha.8,v12.3.1",
-    )
-    PlaygroundConfig.versions->Array.forEach(
-      version =>
-        expect(PlaygroundConfig.parseVersion(Some(PlaygroundConfig.versionId(version))))->toBe(
-          version,
-        ),
-    )
+    expect(PlaygroundLink.read("?code=b:%25"))->toBe(PlaygroundConfig.source)
+    let htmlLike = `let message = "</script><img src=x onerror=alert(1)>😀"`
+    let encoded = PlaygroundLink.encode(htmlLike)
+    expect(encoded->String.includes("<"))->toBe(false)
+    expect(PlaygroundLink.decode(encoded))->toBe(htmlLike)
   })
 })
 
@@ -387,10 +380,10 @@ describe("interactive article", () => {
       Some("https://fham.dev/images/playground-pacman.png"),
     )
     expect(stat("dist/images/playground-pacman.png")->statIsFile)->toBe(true)
-    let (source, version) = PlaygroundLink.read(src->String.slice(~start=src->String.indexOf("?")))
+    let source = PlaygroundLink.read(src->String.slice(~start=src->String.indexOf("?")))
     expect(source)->toContain("type tile = Wall | Dot(int) | Ghost")
     expect(source)->toContain("let score = eat(Dot(10))")
-    expect(version)->toBe(PlaygroundConfig.Alpha)
+    expect(src->String.includes("version="))->toBe(false)
     expect(src->String.includes("react="))->toBe(false)
     expect(
       article->nodes->Array.some(node => tag(node, "a") && attribute(node, "href") == Some(src)),
@@ -705,35 +698,50 @@ describe("multilingual static blog", () => {
 })
 
 describe("experimental semantic completion", () => {
-  test("only the noindex preview route permits the temporary compiler and dedicated worker", () => {
-    let normal = html("playground/index.html")
-    let embed = html("playground/embed/index.html")
-    let preview = html("playground/preview/index.html")
-    for i in 0 to 1 {
-      let released = [normal, embed][i]->Option.getOrThrow
-      expect(released->String.includes("data-analysis-worker"))->toBe(false)
-      expect(released->String.includes("cdn.rescript-lang.org"))->toBe(false)
-      expect(released->String.includes("worker-src"))->toBe(false)
-    }
-    expect(preview)->toContain("worker-src 'self'")
-    expect(preview)->toContain("https://cdn.rescript-lang.org")
-    expect(preview)->toContain("noindex, nofollow")
-    expect(preview->String.includes("twitter:player"))->toBe(false)
-    let all = allNodes("playground/preview/index.html")
-    let worker =
-      all->Array.findMap(node => attribute(node, "data-analysis-worker"))->Option.getOrThrow
-    expect(worker)->toContain("/playground/AnalysisWorker.res-")
-    expect(Path.join("dist", worker)->stat->statIsFile)->toBe(true)
-    expect(PlaygroundConfig.parseVersion(Some("v13.0.0-alpha.9")))->toBe(PlaygroundConfig.Alpha)
-    expect(html(worker)->String.includes("@rescript/react/"))->toBe(false)
-    expect(html(worker))->toContain("compiler-builtins/cmij.js")
-    let previewHref = PlaygroundLink.href(
-      ~path="/playground/preview/",
-      ~source="let x = 1",
-      ~version=Preview,
+  test("all modes share one trusted, safely encoded compiler worker", () => {
+    let paths = [
+      "playground/index.html",
+      "playground/embed/index.html",
+      "playground/preview/index.html",
+    ]
+    let payload = path =>
+      allNodes(path)
+      ->Array.findMap(node => attribute(node, "data-analysis-worker"))
+      ->Option.getOrThrow
+    let bundle = path => allNodes(path)->findTag("script")->attribute("src")
+    let worker = payload(paths[0]->Option.getOrThrow)
+    expect(worker->String.startsWith("b:"))->toBe(true)
+    expect(worker->String.includes("<"))->toBe(false)
+    expect(worker->String.includes("\""))->toBe(false)
+    let workerCode = PlaygroundLink.decode(worker)
+    expect(workerCode)->toContain(PlaygroundConfig.compilerRoot)
+    expect(workerCode)->toContain("compiler-with-analysis.js")
+    expect(workerCode)->toContain("compiler-builtins/cmij.js")
+    expect(workerCode->String.includes("@rescript/react/"))->toBe(false)
+    expect(workerCode->String.includes("https://rescript-lang.pages.dev"))->toBe(false)
+    expect(PlaygroundConfig.compilerVersion)->toBe("13.0.0-alpha.9")
+    paths->Array.forEach(
+      path => {
+        expect(payload(path))->toBe(worker)
+        expect(bundle(path))->toBe(bundle("playground/index.html"))
+        expect(html(path))->toContain("worker-src blob:")
+        expect(html(path))->toContain("script-src 'self' https://cdn.rescript-lang.org;")
+        expect(html(path)->String.includes("unsafe-eval"))->toBe(false)
+        expect(html(path)->String.includes("allow-same-origin"))->toBe(false)
+        expect(
+          allNodes(path)->Array.findMap(
+            node => attribute(node, "rel") == Some("canonical") ? attribute(node, "href") : None,
+          ),
+        )->toBe(Some("https://fham.dev/playground/"))
+      },
     )
-    expect(previewHref)->toContain("version=v13.0.0-alpha.9")
-    expect(previewHref->String.includes("react="))->toBe(false)
+    expect(html("playground/preview/index.html"))->toContain("noindex, nofollow")
+    expect(html("playground/index.html")->String.includes("noindex"))->toBe(false)
+    expect(
+      BuildFs.readdir("dist/playground")->Array.some(
+        name => name->String.startsWith("AnalysisWorker"),
+      ),
+    )->toBe(false)
   })
   test("automatic completion recognizes dot and pipe at the caret", () => {
     let cases = [
