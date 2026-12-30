@@ -74,6 +74,7 @@ footer { color: var(--muted); font-size: 10px; text-align: center; }
 
 /* Semantic completion is available in both full and compact playgrounds. */
 .source-editor { position: relative; }
+.completion-popup.closed { display: none; }
 .completion-popup { position: absolute; z-index: 1; left: 8px; right: 12px; bottom: 6px; max-height: 85%; overflow: auto; }
 #completion-list, .completion-hint { background: var(--page); border: 1px solid var(--line); border-radius: 5px; box-shadow: 0 3px 8px #0003; }
 .completion-hint { padding: 6px 9px; }

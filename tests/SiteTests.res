@@ -334,6 +334,7 @@ describe("compiler-only playground", () => {
     expect(css)->toContain("@media (prefers-color-scheme: dark)")
     expect(css)->toContain(":root[data-theme=\"dark\"]")
     expect(css)->toContain("@supports (display: grid)")
+    expect(css)->toContain(".completion-popup.closed { display: none; }")
   })
   test("explicit themes roundtrip without changing code", () => {
     expect(PlaygroundLink.theme(""))->toBe(PlaygroundLink.Auto)

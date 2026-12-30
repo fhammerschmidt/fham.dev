@@ -216,7 +216,7 @@ let make = (~editor, ~source, ~complete, ~syncEditor) => {
   }
   View.onCleanup(close)
   let view =
-    <div class="completion-popup">
+    <div class={() => Signal.get(menu) === Closed ? "completion-popup closed" : "completion-popup"}>
       {View.tracked(() =>
         switch Signal.get(menu) {
         | Closed => View.empty()
